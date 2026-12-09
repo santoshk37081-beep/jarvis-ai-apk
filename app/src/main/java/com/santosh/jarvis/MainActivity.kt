@@ -1,12 +1,16 @@
 package com.santosh.jarvis
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.provider.Settings
 import android.speech.RecognizerIntent
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import android.widget.*
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
@@ -21,18 +25,22 @@ import java.util.Locale
 class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private lateinit var tvChat: TextView
+    private lateinit var tvHudStatus: TextView
     private lateinit var scrollChat: ScrollView
     private lateinit var etPrompt: EditText
     private lateinit var spinnerLang: Spinner
     private lateinit var spinnerVoice: Spinner
+    private lateinit var hologramView: JarvisHologramView
     private lateinit var tts: TextToSpeech
     private lateinit var executor: PhoneActionExecutor
     private lateinit var gemini: GeminiClient
+    private var lastCodeBlock: String = ""
 
     private val languages = listOf("hi-IN", "en-IN", "en-US", "ja-JP", "es-ES", "fr-FR", "de-DE", "ar-SA")
     private val personas = listOf("Male Voice", "Female Voice")
 
     private val speechLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
+        hologramView.isActiveMode = false
         val matches = res.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
         val spoken = matches?.firstOrNull()
         if (!spoken.isNullOrBlank()) sendMessage(spoken)
@@ -43,10 +51,12 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         setContentView(R.layout.activity_main)
 
         tvChat = findViewById(R.id.tvChat)
+        tvHudStatus = findViewById(R.id.tvHudStatus)
         scrollChat = findViewById(R.id.scrollChat)
         etPrompt = findViewById(R.id.etPrompt)
         spinnerLang = findViewById(R.id.spinnerLang)
         spinnerVoice = findViewById(R.id.spinnerVoice)
+        hologramView = findViewById(R.id.hologramView)
 
         spinnerLang.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, languages)
         spinnerVoice.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, personas)
@@ -56,7 +66,10 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         gemini = GeminiClient(executor)
 
         requestRuntimePermissions()
+        refreshHudStatus()
 
+        hologramView.setOnClickListener { startVoiceInput() }
+        findViewById<Button>(R.id.btnMic).setOnClickListener { startVoiceInput() }
         findViewById<Button>(R.id.btnSettings).setOnClickListener { showApiKeyDialog() }
         findViewById<Button>(R.id.btnAccessibility).setOnClickListener {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
@@ -68,18 +81,55 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 sendMessage(text)
             }
         }
-        findViewById<Button>(R.id.btnMic).setOnClickListener {
-            val lang = spinnerLang.selectedItem.toString()
-            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang)
-            }
-            speechLauncher.launch(intent)
+
+        findViewById<Button>(R.id.btnQuickTorch).setOnClickListener {
+            val next = !executor.torchOn
+            executor.toggleFlashlight(next)
+            appendChat("\nजार्विस: टॉर्च ${if (next) "ऑन" else "ऑफ"} कर दिया है।")
         }
+        findViewById<Button>(R.id.btnQuickBattery).setOnClickListener { sendMessage("मेरे फोन की बैटरी कितनी है?") }
+        findViewById<Button>(R.id.btnQuickYoutube).setOnClickListener { sendMessage("YouTube पर ट्रेंडिंग हिंदी गाने सर्च करो") }
+        findViewById<Button>(R.id.btnQuickCode).setOnClickListener { showCodeStudioDialog() }
+        findViewById<Button>(R.id.btnQuickCopyCode).setOnClickListener {
+            if (lastCodeBlock.isBlank()) {
+                Toast.makeText(this, "अभी कोई कोड नहीं बना है", Toast.LENGTH_SHORT).show()
+            } else {
+                val cb = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                cb.setPrimaryClip(ClipData.newPlainText("Jarvis Code", lastCodeBlock))
+                Toast.makeText(this, "कोड क्लिपबोर्ड पर कॉपी हो गया!", Toast.LENGTH_SHORT).show()
+            }
+        }
+        findViewById<Button>(R.id.btnQuickClear).setOnClickListener { tvChat.text = "J.A.R.V.I.S. HUD तैयार है।" }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshHudStatus()
+    }
+
+    private fun refreshHudStatus() {
+        val bat = executor.getBatteryInfo().optInt("battery_percent", 0)
+        val acc = if (JarvisAccessibilityService.instance != null) "ACCESS: ON" else "ACCESS: OFF"
+        tvHudStatus.text = "BAT: $bat%  •  $acc"
+    }
+
+    private fun startVoiceInput() {
+        hologramView.isActiveMode = true
+        val lang = spinnerLang.selectedItem.toString()
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang)
+        }
+        speechLauncher.launch(intent)
     }
 
     private fun requestRuntimePermissions() {
-        val perms = arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.CALL_PHONE, Manifest.permission.SEND_SMS)
+        val perms = arrayOf(
+            Manifest.permission.RECORD_AUDIO,
+            Manifest.permission.CALL_PHONE,
+            Manifest.permission.SEND_SMS,
+            Manifest.permission.CAMERA
+        )
         val missing = perms.filter { ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED }
         if (missing.isNotEmpty()) ActivityCompat.requestPermissions(this, missing.toTypedArray(), 101)
     }
@@ -108,9 +158,12 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         val lang = spinnerLang.selectedItem.toString()
         val persona = spinnerVoice.selectedItem.toString()
 
+        hologramView.isActiveMode = true
         CoroutineScope(Dispatchers.Main).launch {
             val reply = gemini.ask(apiKey, text, lang, persona)
-            appendChat("\nजार्विस: $reply")
+            extractCodeBlock(reply)?.let { lastCodeBlock = it }
+            val displayReply = reply.replace("```", "")
+            appendChat("\nजार्विस: $displayReply")
             speak(reply, lang, persona)
         }
     }
@@ -120,13 +173,62 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         scrollChat.post { scrollChat.fullScroll(ScrollView.FOCUS_DOWN) }
     }
 
-    private fun speak(text: String, lang: String, persona: String) {
-        tts.language = Locale.forLanguageTag(lang)
-        tts.setPitch(if (persona.contains("Female")) 1.2f else 0.85f)
-        tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis_utt")
+    private fun extractCodeBlock(text: String): String? {
+        val start = text.indexOf("```")
+        if (start == -1) return null
+        val afterFirst = text.indexOf('
+', start)
+        if (afterFirst == -1) return null
+        val end = text.indexOf("```", afterFirst)
+        if (end == -1) return null
+        return text.substring(afterFirst + 1, end).trim()
     }
 
-    override fun onInit(status: Int) {}
+    private fun showCodeStudioDialog() {
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(40, 24, 40, 12)
+        }
+        val langs = arrayOf("Python", "Kotlin", "JavaScript", "HTML/CSS", "Java", "C++", "SQL", "Bash")
+        val langSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, langs)
+        }
+        val taskInput = EditText(this).apply {
+            hint = "क्या कोड बनाना है? (जैसे: Calculator, Login Page, API)"
+        }
+        layout.addView(langSpinner)
+        layout.addView(taskInput)
+
+        AlertDialog.Builder(this)
+            .setTitle("J.A.R.V.I.S. Code Studio")
+            .setView(layout)
+            .setPositiveButton("Generate Code") { _, _ ->
+                val codeLang = langSpinner.selectedItem.toString()
+                val task = taskInput.text.toString().trim().ifEmpty { "एक उपयोगी उदाहरण प्रोग्राम" }
+                sendMessage("$codeLang में पूरा और वर्किंग कोड लिखो: $task")
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun speak(text: String, lang: String, persona: String) {
+        val spokenOnly = text
+            .replace(Regex("```[\s\S]*?```"), " मैंने कोड स्क्रीन पर लिख दिया है। आप Copy Code बटन से कॉपी कर सकते हैं। ")
+            .replace("*", "")
+            .replace("#", "")
+            .replace("`", "")
+        tts.language = Locale.forLanguageTag(lang)
+        tts.setPitch(if (persona.contains("Female")) 1.2f else 0.85f)
+        tts.speak(spokenOnly.take(600), TextToSpeech.QUEUE_FLUSH, null, "jarvis_utt")
+    }
+
+    override fun onInit(status: Int) {
+        tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+            override fun onStart(utteranceId: String?) { runOnUiThread { hologramView.isActiveMode = true } }
+            override fun onDone(utteranceId: String?) { runOnUiThread { hologramView.isActiveMode = false } }
+            override fun onError(utteranceId: String?) { runOnUiThread { hologramView.isActiveMode = false } }
+        })
+    }
 
     override fun onDestroy() {
         tts.shutdown()

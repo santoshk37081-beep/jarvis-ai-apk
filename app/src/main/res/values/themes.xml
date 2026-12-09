@@ -2,5 +2,6 @@
     <style name="Theme.Jarvis" parent="Theme.Material3.Dark.NoActionBar">
         <item name="colorPrimary">@color/jarvis_cyan</item>
         <item name="android:windowBackground">@color/jarvis_bg</item>
+        <item name="android:statusBarColor">@color/jarvis_bg</item>
     </style>
 </resources>
