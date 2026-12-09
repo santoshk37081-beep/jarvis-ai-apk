@@ -344,6 +344,7 @@ class PhoneActionExecutor(private val context: Context) {
             "quick_settings" -> JSONObject().put("status", if (svc.openQuickSettings()) "success" else "failed")
             "click" -> JSONObject().put("status", if (svc.clickByText(text)) "success" else "not_found")
             "type" -> JSONObject().put("status", if (svc.typeText(text)) "success" else "failed")
+            "type_and_send" -> JSONObject().put("status", if (svc.typeAndSend(text)) "sent" else "typed_but_send_not_found")
             "scroll_down" -> JSONObject().put("status", if (svc.scrollScreen(true)) "success" else "failed")
             "scroll_up" -> JSONObject().put("status", if (svc.scrollScreen(false)) "success" else "failed")
             "read_screen" -> JSONObject().put("status", "ok").put("screen_text", svc.readScreenText())

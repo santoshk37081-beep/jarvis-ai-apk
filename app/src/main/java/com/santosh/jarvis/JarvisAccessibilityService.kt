@@ -30,22 +30,67 @@ class JarvisAccessibilityService : AccessibilityService() {
     fun openNotifications(): Boolean = performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)
     fun openQuickSettings(): Boolean = performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS)
 
+    private fun allRoots(): List<AccessibilityNodeInfo> {
+        val list = mutableListOf<AccessibilityNodeInfo>()
+        rootInActiveWindow?.let { list.add(it) }
+        try {
+            for (w in windows) {
+                w.root?.let { if (!list.contains(it)) list.add(it) }
+            }
+        } catch (_: Exception) {}
+        return list
+    }
+
     fun clickByText(targetText: String): Boolean {
-        val root = rootInActiveWindow ?: return false
-        val nodes = root.findAccessibilityNodeInfosByText(targetText)
-        for (node in nodes) {
-            if (clickNodeOrParent(node)) return true
+        val target = targetText.trim().lowercase()
+        for (root in allRoots()) {
+            val nodes = root.findAccessibilityNodeInfosByText(targetText)
+            for (node in nodes) {
+                if (clickNodeOrParent(node)) return true
+            }
+            val descMatch = findByTextOrDesc(root, target)
+            if (descMatch != null && clickNodeOrParent(descMatch)) return true
         }
         return false
     }
 
-    fun typeText(text: String): Boolean {
-        val root = rootInActiveWindow ?: return false
-        val focused = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: findFirstEditable(root) ?: return false
-        val args = Bundle().apply {
-            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
+    private fun findByTextOrDesc(node: AccessibilityNodeInfo?, target: String): AccessibilityNodeInfo? {
+        if (node == null) return null
+        val t = node.text?.toString()?.lowercase() ?: ""
+        val d = node.contentDescription?.toString()?.lowercase() ?: ""
+        if (t == target || d == target || t.contains(target) || d.contains(target)) {
+            if (node.isClickable || node.parent?.isClickable == true) return node
         }
-        return focused.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+        for (i in 0 until node.childCount) {
+            val found = findByTextOrDesc(node.getChild(i), target)
+            if (found != null) return found
+        }
+        return null
+    }
+
+    fun typeText(text: String): Boolean {
+        for (root in allRoots()) {
+            val editable = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: findFirstEditable(root)
+            if (editable != null) {
+                editable.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
+                editable.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                val args = Bundle().apply {
+                    putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
+                }
+                if (editable.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)) return true
+            }
+        }
+        return false
+    }
+
+    fun typeAndSend(text: String): Boolean {
+        if (!typeText(text)) return false
+        try { Thread.sleep(350) } catch (_: Exception) {}
+        val sendLabels = listOf("send", "भेजें", "post")
+        for (label in sendLabels) {
+            if (clickByText(label)) return true
+        }
+        return false
     }
 
     fun scrollScreen(forward: Boolean): Boolean {
