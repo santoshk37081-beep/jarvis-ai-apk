@@ -43,8 +43,7 @@ class GeminiClient(private val executor: PhoneActionExecutor) {
         if (apiKey.isBlank()) return@withContext "कृपया पहले API Key बटन दबाकर अपनी Gemini API Key डालें।"
 
         val url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=$apiKey"
-        val sysText = "You are J.A.R.V.I.S., a native Android personal AI agent. Reply in language '$langCode' (for hi-IN use natural Hindi). Voice: $voicePersona. Use tools whenever the user asks to call, SMS, open apps, set alarms, remember info, or control screen.
-Memory: ${executor.getMemorySummary()}"
+        val sysText = "You are J.A.R.V.I.S., a native Android personal AI agent. Reply in language '$langCode' (for hi-IN use natural Hindi). Voice: $voicePersona. Use tools whenever the user asks to call, SMS, open apps, set alarms, remember info, or control screen.\nMemory: ${executor.getMemorySummary()}"
 
         val contents = JSONArray().put(
             JSONObject().put("role", "user").put("parts", JSONArray().put(JSONObject().put("text", prompt)))
