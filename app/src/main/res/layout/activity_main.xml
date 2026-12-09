@@ -1,23 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/rootContainer"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/alya_bg"
+    android:background="#070A22"
     android:orientation="vertical"
     android:padding="12dp">
 
-    <!-- Top Header -->
+    <!-- TOP BAR -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingBottom="8dp">
+        android:paddingBottom="10dp">
 
         <ImageView
             android:id="@+id/ivTopAvatar"
-            android:layout_width="38dp"
-            android:layout_height="38dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/avatar_ring_bg"
+            android:padding="2dp"
             android:scaleType="centerCrop"
             android:src="@drawable/alya_avatar" />
 
@@ -33,7 +36,7 @@
                 android:layout_height="wrap_content"
                 android:letterSpacing="0.1"
                 android:text="ALYA AI"
-                android:textColor="@color/alya_cyan"
+                android:textColor="#4FE3FF"
                 android:textSize="17sp"
                 android:textStyle="bold" />
 
@@ -41,37 +44,48 @@
                 android:id="@+id/tvHudStatus"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
                 android:text="ONLINE • MOOD: HAPPY"
                 android:textColor="#C4B5FD"
-                android:textSize="10sp" />
+                android:textSize="11sp" />
         </LinearLayout>
 
-        <Button
+        <TextView
             android:id="@+id/btnTopStopVoice"
-            style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="wrap_content"
             android:layout_height="34dp"
             android:layout_marginEnd="6dp"
+            android:background="@drawable/pill_outline_bg"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:paddingHorizontal="12dp"
             android:text="Mute"
-            android:textSize="11sp" />
+            android:textColor="#E2E8F0"
+            android:textSize="11sp"
+            android:textStyle="bold" />
 
-        <Button
+        <TextView
             android:id="@+id/btnTopSettings"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="40dp"
+            android:layout_width="36dp"
             android:layout_height="34dp"
-            android:padding="0dp"
+            android:background="@drawable/pill_outline_bg"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
             android:text="⚙"
-            android:textSize="14sp" />
+            android:textColor="#4FE3FF"
+            android:textSize="15sp" />
     </LinearLayout>
 
-    <!-- Switchable 5 Screens -->
+    <!-- 5 SWITCHABLE SCREENS -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">
 
-        <!-- SCREEN 1: HOME (Anime Alya + Action Buttons) -->
+        <!-- 01. HOME SCREEN (EXACT SHOWCASE LAYOUT) -->
         <ScrollView
             android:id="@+id/tabHome"
             android:layout_width="match_parent"
@@ -81,96 +95,159 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:gravity="center_horizontal"
                 android:orientation="vertical">
 
-                <!-- Hero Card: Anime Alya Character + Home Buttons -->
+                <!-- Centered Alya Portrait Card -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="10dp"
                     android:background="@drawable/hud_panel_bg"
-                    android:orientation="horizontal"
-                    android:padding="10dp">
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical"
+                    android:padding="12dp">
 
                     <ImageView
                         android:id="@+id/ivAlyaCharacter"
-                        android:layout_width="150dp"
-                        android:layout_height="235dp"
+                        android:layout_width="165dp"
+                        android:layout_height="185dp"
+                        android:background="@drawable/pill_outline_bg"
+                        android:padding="3dp"
                         android:scaleType="centerCrop"
                         android:src="@drawable/alya_character" />
 
-                    <LinearLayout
-                        android:layout_width="0dp"
+                    <TextView
+                        android:id="@+id/tvWelcomeBubble"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
+                        android:paddingTop="8dp"
+                        android:text="Welcome back, Santosh!"
+                        android:textColor="#FFFFFF"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
 
-                        <TextView
-                            android:id="@+id/tvWelcomeBubble"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginBottom="8dp"
-                            android:background="@drawable/hud_panel_bg"
-                            android:padding="8dp"
-                            android:text="Hello! I am ALYA. How can I help you today?"
-                            android:textColor="@color/alya_text"
-                            android:textSize="12sp" />
-
-                        <Button
-                            android:id="@+id/btnHomeVoice"
-                            android:layout_width="match_parent"
-                            android:layout_height="38dp"
-                            android:layout_marginBottom="6dp"
-                            android:background="@drawable/glow_btn_bg"
-                            android:text="Voice Chat"
-                            android:textColor="#FFFFFF"
-                            android:textSize="12sp" />
-
-                        <Button
-                            android:id="@+id/btnHomeCamera"
-                            style="@style/Widget.Material3.Button.OutlinedButton"
-                            android:layout_width="match_parent"
-                            android:layout_height="36dp"
-                            android:layout_marginBottom="6dp"
-                            android:text="Camera Look"
-                            android:textSize="11sp" />
-
-                        <Button
-                            android:id="@+id/btnHomeType"
-                            style="@style/Widget.Material3.Button.OutlinedButton"
-                            android:layout_width="match_parent"
-                            android:layout_height="36dp"
-                            android:layout_marginBottom="6dp"
-                            android:text="Type Here"
-                            android:textSize="11sp" />
-
-                        <Button
-                            android:id="@+id/btnHomeFiles"
-                            style="@style/Widget.Material3.Button.OutlinedButton"
-                            android:layout_width="match_parent"
-                            android:layout_height="36dp"
-                            android:text="My Files"
-                            android:textSize="11sp" />
-                    </LinearLayout>
+                    <TextView
+                        android:id="@+id/tvHomePreview"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:maxLines="2"
+                        android:ellipsize="end"
+                        android:paddingTop="2dp"
+                        android:text="How can I assist you today?"
+                        android:textColor="#94A3B8"
+                        android:textSize="12sp" />
                 </LinearLayout>
 
-                <!-- Latest Reply Preview -->
-                <TextView
-                    android:id="@+id/tvHomePreview"
+                <!-- Glowing Voice Orb -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/btnHomeVoice"
+                        android:layout_width="76dp"
+                        android:layout_height="76dp"
+                        android:background="@drawable/voice_orb_bg"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:text="🎤"
+                        android:textSize="28sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:paddingTop="5dp"
+                        android:text="Tap to Speak"
+                        android:textColor="#4FE3FF"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- 2x2 Quick Action Cards -->
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="8dp"
-                    android:background="@drawable/hud_panel_bg"
-                    android:lineSpacingExtra="4dp"
-                    android:padding="12dp"
-                    android:text="Alya: Ready for your command, Santosh!"
-                    android:textColor="@color/alya_text"
-                    android:textSize="13sp" />
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:id="@+id/btnHomeCamera"
+                        android:layout_width="0dp"
+                        android:layout_height="58dp"
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/card_tool_bg"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="12dp">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="📷" android:textSize="18sp" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="8dp" android:text="Camera Vision" android:textColor="#E2E8F0" android:textSize="12sp" android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/btnHomeFloating"
+                        android:layout_width="0dp"
+                        android:layout_height="58dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/card_tool_bg"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="12dp">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="✨" android:textSize="18sp" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="8dp" android:text="Floating Alya" android:textColor="#E2E8F0" android:textSize="12sp" android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:id="@+id/cardHomeReply"
+                        android:layout_width="0dp"
+                        android:layout_height="58dp"
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/card_tool_bg"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="12dp">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="💬" android:textSize="18sp" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="8dp" android:text="Chat History" android:textColor="#E2E8F0" android:textSize="12sp" android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/btnHomeFiles"
+                        android:layout_width="0dp"
+                        android:layout_height="58dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/card_tool_bg"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="12dp">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="📁" android:textSize="18sp" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="8dp" android:text="Files &amp; APKs" android:textColor="#E2E8F0" android:textSize="12sp" android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
             </LinearLayout>
         </ScrollView>
 
-        <!-- SCREEN 2: CHAT SCREEN -->
+        <!-- 02. CHAT SCREEN -->
         <LinearLayout
             android:id="@+id/tabChat"
             android:layout_width="match_parent"
@@ -185,54 +262,76 @@
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingBottom="6dp">
+                android:paddingBottom="8dp">
 
                 <TextView
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="ALYA Chat &amp; Voice Playback"
-                    android:textColor="@color/alya_cyan"
-                    android:textSize="13sp"
+                    android:text="💬  ALYA Chat"
+                    android:textColor="#4FE3FF"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
 
-                <Button
+                <TextView
                     android:id="@+id/btnChatReplay"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="wrap_content"
                     android:layout_height="32dp"
                     android:layout_marginEnd="6dp"
-                    android:text="Play Last"
-                    android:textSize="10sp" />
+                    android:background="@drawable/pill_outline_bg"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:paddingHorizontal="10dp"
+                    android:text="🔊 Play"
+                    android:textColor="#E2E8F0"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
 
-                <Button
+                <TextView
                     android:id="@+id/btnChatCopyCode"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="wrap_content"
                     android:layout_height="32dp"
-                    android:text="Copy Code"
-                    android:textSize="10sp" />
+                    android:background="@drawable/pill_outline_bg"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:paddingHorizontal="10dp"
+                    android:text="📋 Code"
+                    android:textColor="#4FE3FF"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
             <ScrollView
                 android:id="@+id/scrollChat"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
-                android:layout_weight="1">
+                android:layout_weight="1"
+                android:scrollbars="none">
 
-                <TextView
-                    android:id="@+id/tvChat"
+                <LinearLayout
+                    android:id="@+id/chatContainer"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:lineSpacingExtra="4dp"
-                    android:text="ALYA AI v9.0 Chat Ready."
-                    android:textColor="@color/alya_text"
-                    android:textIsSelectable="true"
-                    android:textSize="14sp" />
+                    android:orientation="vertical"
+                    android:paddingBottom="8dp" />
             </ScrollView>
+
+            <!-- Quick Action Pills inside Chat -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingTop="6dp">
+
+                <TextView android:id="@+id/chipQuickImage" android:layout_width="0dp" android:layout_height="30dp" android:layout_marginEnd="4dp" android:layout_weight="1" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="🎨 Make Image" android:textColor="#4FE3FF" android:textSize="10sp" android:textStyle="bold" />
+                <TextView android:id="@+id/chipQuickMusic" android:layout_width="0dp" android:layout_height="30dp" android:layout_marginEnd="4dp" android:layout_weight="1" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="🎵 Play Song" android:textColor="#E2E8F0" android:textSize="10sp" />
+                <TextView android:id="@+id/chipQuickGemini" android:layout_width="0dp" android:layout_height="30dp" android:layout_weight="1" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="⌨ Ask Gemini" android:textColor="#E2E8F0" android:textSize="10sp" />
+            </LinearLayout>
         </LinearLayout>
 
-        <!-- SCREEN 3: TOOLS SCREEN (8 Tool Cards) -->
+        <!-- 03. TOOLS SCREEN -->
         <ScrollView
             android:id="@+id/tabTools"
             android:layout_width="match_parent"
@@ -248,200 +347,87 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:paddingBottom="8dp"
-                    android:text="ALYA Tools"
-                    android:textColor="@color/alya_cyan"
+                    android:paddingBottom="10dp"
+                    android:text="AI Tools &amp; Utilities"
+                    android:textColor="#4FE3FF"
                     android:textSize="16sp"
                     android:textStyle="bold" />
 
-                <!-- Row 1 -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="8dp"
-                    android:orientation="horizontal">
-
-                    <Button
-                        android:id="@+id/toolCoding"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="0dp"
-                        android:layout_height="56dp"
-                        android:layout_marginEnd="6dp"
-                        android:layout_weight="1"
-                        android:text="Coding Assistant"
-                        android:textSize="12sp" />
-
-                    <Button
-                        android:id="@+id/toolWebSearch"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="0dp"
-                        android:layout_height="56dp"
-                        android:layout_weight="1"
-                        android:text="Web Search"
-                        android:textSize="12sp" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="8dp" android:orientation="horizontal">
+                    <LinearLayout android:id="@+id/toolCoding" android:layout_width="0dp" android:layout_height="94dp" android:layout_marginEnd="6dp" android:layout_weight="1" android:background="@drawable/card_tool_bg" android:clickable="true" android:focusable="true" android:gravity="center_vertical" android:orientation="vertical" android:padding="12dp">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="💻" android:textSize="22sp" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingTop="4dp" android:text="Code Helper" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Code &amp; Termux" android:textColor="#94A3B8" android:textSize="11sp" />
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/toolImageGen" android:layout_width="0dp" android:layout_height="94dp" android:layout_weight="1" android:background="@drawable/card_tool_bg" android:clickable="true" android:focusable="true" android:gravity="center_vertical" android:orientation="vertical" android:padding="12dp">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🎨" android:textSize="22sp" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingTop="4dp" android:text="Image Studio" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Create &amp; download" android:textColor="#94A3B8" android:textSize="11sp" />
+                    </LinearLayout>
                 </LinearLayout>
 
-                <!-- Row 2 -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="8dp"
-                    android:orientation="horizontal">
-
-                    <Button
-                        android:id="@+id/toolFiles"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="0dp"
-                        android:layout_height="56dp"
-                        android:layout_marginEnd="6dp"
-                        android:layout_weight="1"
-                        android:text="File Manager"
-                        android:textSize="12sp" />
-
-                    <Button
-                        android:id="@+id/toolImageGen"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="0dp"
-                        android:layout_height="56dp"
-                        android:layout_weight="1"
-                        android:text="Image &amp; Multi-AI"
-                        android:textSize="12sp" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="8dp" android:orientation="horizontal">
+                    <LinearLayout android:id="@+id/toolWebSearch" android:layout_width="0dp" android:layout_height="94dp" android:layout_marginEnd="6dp" android:layout_weight="1" android:background="@drawable/card_tool_bg" android:clickable="true" android:focusable="true" android:gravity="center_vertical" android:orientation="vertical" android:padding="12dp">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🌐" android:textSize="22sp" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingTop="4dp" android:text="Web &amp; YouTube" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Search &amp; play songs" android:textColor="#94A3B8" android:textSize="11sp" />
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/toolTranslator" android:layout_width="0dp" android:layout_height="94dp" android:layout_weight="1" android:background="@drawable/card_tool_bg" android:clickable="true" android:focusable="true" android:gravity="center_vertical" android:orientation="vertical" android:padding="12dp">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🔤" android:textSize="22sp" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingTop="4dp" android:text="Translate" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="12+ languages" android:textColor="#94A3B8" android:textSize="11sp" />
+                    </LinearLayout>
                 </LinearLayout>
 
-                <!-- Row 3 -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="8dp"
-                    android:orientation="horizontal">
-
-                    <Button
-                        android:id="@+id/toolCalculator"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="0dp"
-                        android:layout_height="56dp"
-                        android:layout_marginEnd="6dp"
-                        android:layout_weight="1"
-                        android:text="Calculator"
-                        android:textSize="12sp" />
-
-                    <Button
-                        android:id="@+id/toolTranslator"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="0dp"
-                        android:layout_height="56dp"
-                        android:layout_weight="1"
-                        android:text="Translator"
-                        android:textSize="12sp" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="8dp" android:orientation="horizontal">
+                    <LinearLayout android:id="@+id/toolCalculator" android:layout_width="0dp" android:layout_height="94dp" android:layout_marginEnd="6dp" android:layout_weight="1" android:background="@drawable/card_tool_bg" android:clickable="true" android:focusable="true" android:gravity="center_vertical" android:orientation="vertical" android:padding="12dp">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🧮" android:textSize="22sp" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingTop="4dp" android:text="Math Solver" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Quick calculations" android:textColor="#94A3B8" android:textSize="11sp" />
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/toolKnowledge" android:layout_width="0dp" android:layout_height="94dp" android:layout_weight="1" android:background="@drawable/card_tool_bg" android:clickable="true" android:focusable="true" android:gravity="center_vertical" android:orientation="vertical" android:padding="12dp">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🧠" android:textSize="22sp" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingTop="4dp" android:text="Memory Bank" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Unlimited SQLite" android:textColor="#94A3B8" android:textSize="11sp" />
+                    </LinearLayout>
                 </LinearLayout>
 
-                <!-- Row 4 -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="8dp"
-                    android:orientation="horizontal">
-
-                    <Button
-                        android:id="@+id/toolKnowledge"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="0dp"
-                        android:layout_height="56dp"
-                        android:layout_marginEnd="6dp"
-                        android:layout_weight="1"
-                        android:text="Custom Knowledge"
-                        android:textSize="12sp" />
-
-                    <Button
-                        android:id="@+id/toolPhoneControls"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="0dp"
-                        android:layout_height="56dp"
-                        android:layout_weight="1"
-                        android:text="Phone Controls"
-                        android:textSize="12sp" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="8dp" android:orientation="horizontal">
+                    <LinearLayout android:id="@+id/toolPhoneControls" android:layout_width="0dp" android:layout_height="94dp" android:layout_marginEnd="6dp" android:layout_weight="1" android:background="@drawable/card_tool_bg" android:clickable="true" android:focusable="true" android:gravity="center_vertical" android:orientation="vertical" android:padding="12dp">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="📱" android:textSize="22sp" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingTop="4dp" android:text="Phone Controls" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Scroll, Type, Torch" android:textColor="#94A3B8" android:textSize="11sp" />
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/toolFiles" android:layout_width="0dp" android:layout_height="94dp" android:layout_weight="1" android:background="@drawable/card_tool_bg" android:clickable="true" android:focusable="true" android:gravity="center_vertical" android:orientation="vertical" android:padding="12dp">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="📁" android:textSize="22sp" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingTop="4dp" android:text="File Manager" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Browse phone files" android:textColor="#94A3B8" android:textSize="11sp" />
+                    </LinearLayout>
                 </LinearLayout>
 
-                <Button
+                <TextView
                     android:id="@+id/toolWeather"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="match_parent"
-                    android:layout_height="46dp"
-                    android:text="Live Weather &amp; Shopping"
-                    android:textSize="12sp" />
+                    android:layout_height="44dp"
+                    android:background="@drawable/glow_btn_bg"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:text="🌤  Check Live Weather Now"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
             </LinearLayout>
         </ScrollView>
 
-        <!-- SCREEN 4: FILES SCREEN -->
-        <LinearLayout
-            android:id="@+id/tabFiles"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:background="@drawable/hud_panel_bg"
-            android:orientation="vertical"
-            android:padding="12dp"
-            android:visibility="gone">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:paddingBottom="6dp"
-                android:text="My Files"
-                android:textColor="@color/alya_cyan"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-
-            <HorizontalScrollView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingBottom="8dp"
-                android:scrollbars="none">
-
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal">
-
-                    <Button android:id="@+id/fileCatAll" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="wrap_content" android:layout_height="34dp" android:layout_marginEnd="6dp" android:text="Downloads" android:textSize="11sp" />
-                    <Button android:id="@+id/fileCatImg" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="wrap_content" android:layout_height="34dp" android:layout_marginEnd="6dp" android:text="Images" android:textSize="11sp" />
-                    <Button android:id="@+id/fileCatDoc" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="wrap_content" android:layout_height="34dp" android:layout_marginEnd="6dp" android:text="Documents" android:textSize="11sp" />
-                    <Button android:id="@+id/fileCatAudio" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="wrap_content" android:layout_height="34dp" android:text="Audio" android:textSize="11sp" />
-                </LinearLayout>
-            </HorizontalScrollView>
-
-            <EditText
-                android:id="@+id/etFileSearch"
-                android:layout_width="match_parent"
-                android:layout_height="38dp"
-                android:layout_marginBottom="8dp"
-                android:background="@drawable/hud_panel_bg"
-                android:hint="Search files..."
-                android:paddingHorizontal="12dp"
-                android:textColor="@color/alya_text"
-                android:textColorHint="#64748B"
-                android:textSize="13sp" />
-
-            <ScrollView
-                android:layout_width="match_parent"
-                android:layout_height="match_parent">
-
-                <TextView
-                    android:id="@+id/tvFilesList"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:lineSpacingExtra="5dp"
-                    android:textColor="@color/alya_text"
-                    android:textSize="13sp" />
-            </ScrollView>
-        </LinearLayout>
-
-        <!-- SCREEN 5: MORE (SETTINGS + AI BRAIN + MEMORY) -->
+        <!-- 04. AI BRAIN & TUNING SCREEN (EXACT SHOWCASE LAYOUT) -->
         <ScrollView
             android:id="@+id/tabMore"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:background="@drawable/hud_panel_bg"
             android:padding="12dp"
+            android:scrollbars="none"
             android:visibility="gone">
 
             <LinearLayout
@@ -452,9 +438,9 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:paddingBottom="6dp"
-                    android:text="AI Brain &amp; Settings"
-                    android:textColor="@color/alya_cyan"
+                    android:paddingBottom="8dp"
+                    android:text="🧠  AI Brain &amp; Tuning"
+                    android:textColor="#4FE3FF"
                     android:textSize="16sp"
                     android:textStyle="bold" />
 
@@ -463,32 +449,75 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="10dp"
-                    android:background="@drawable/hud_panel_bg"
-                    android:padding="10dp"
-                    android:text="Model: Gemini 3.5 Flash-Lite • Memory: Unlimited"
-                    android:textColor="@color/alya_text"
+                    android:background="@drawable/card_tool_bg"
+                    android:lineSpacingExtra="4dp"
+                    android:padding="12dp"
+                    android:text="Model: Gemini 3.5 Flash-Lite • Unlimited Memory"
+                    android:textColor="#E2E8F0"
                     android:textSize="12sp" />
 
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Language" android:textColor="#94A3B8" android:textSize="12sp" />
-                <Spinner android:id="@+id/spinnerLang" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginBottom="8dp" android:background="@drawable/hud_panel_bg" />
+                <TextView android:id="@+id/tvCreativityLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Creativity Level: 0.75" android:textColor="#CBD5E1" android:textSize="12sp" />
+                <SeekBar android:id="@+id/seekCreativity" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="8dp" android:max="100" android:progress="75" />
 
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Voice Persona" android:textColor="#94A3B8" android:textSize="12sp" />
-                <Spinner android:id="@+id/spinnerVoice" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginBottom="8dp" android:background="@drawable/hud_panel_bg" />
+                <TextView android:id="@+id/tvPitchLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Voice Pitch: 1.15x" android:textColor="#CBD5E1" android:textSize="12sp" />
+                <SeekBar android:id="@+id/seekPitch" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="10dp" android:max="100" android:progress="65" />
 
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Appearance Theme" android:textColor="#94A3B8" android:textSize="12sp" />
-                <Spinner android:id="@+id/spinnerTheme" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginBottom="10dp" android:background="@drawable/hud_panel_bg" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingBottom="4dp" android:text="Personality &amp; Emotion" android:textColor="#94A3B8" android:textSize="12sp" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="10dp" android:orientation="horizontal">
+                    <TextView android:id="@+id/pAnalytical" android:layout_width="0dp" android:layout_height="34dp" android:layout_marginEnd="4dp" android:layout_weight="1" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="Analytical" android:textColor="#E2E8F0" android:textSize="11sp" />
+                    <TextView android:id="@+id/pWarm" android:layout_width="0dp" android:layout_height="34dp" android:layout_marginEnd="4dp" android:layout_weight="1" android:background="@drawable/pill_active_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="Warm" android:textColor="#4FE3FF" android:textSize="11sp" android:textStyle="bold" />
+                    <TextView android:id="@+id/pPlayful" android:layout_width="0dp" android:layout_height="34dp" android:layout_marginEnd="4dp" android:layout_weight="1" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="Playful" android:textColor="#E2E8F0" android:textSize="11sp" />
+                    <TextView android:id="@+id/pCute" android:layout_width="0dp" android:layout_height="34dp" android:layout_weight="1" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="Cute" android:textColor="#E2E8F0" android:textSize="11sp" />
+                </LinearLayout>
 
-                <Button android:id="@+id/btnSettingsApiKey" android:layout_width="match_parent" android:layout_height="42dp" android:layout_marginBottom="6dp" android:text="Set / Update Gemini API Key" />
-                <Button android:id="@+id/btnAccessibility" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="match_parent" android:layout_height="42dp" android:layout_marginBottom="6dp" android:text="Enable Accessibility (Screen Control)" />
-                <Button android:id="@+id/btnEnableKeyboard" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="match_parent" android:layout_height="42dp" android:layout_marginBottom="6dp" android:text="Enable &amp; Switch Alya AI Keyboard" />
-                <Button android:id="@+id/btnSettingsMemory" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="match_parent" android:layout_height="42dp" android:layout_marginBottom="6dp" android:text="View / Clear Unlimited Memory" />
-                <Button android:id="@+id/btnAboutAlya" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="match_parent" android:layout_height="42dp" android:text="About ALYA AI v9.0" />
+                <Switch android:id="@+id/swFloatingAlya" android:layout_width="match_parent" android:layout_height="40dp" android:text="Floating Animated Alya Character" android:textColor="#E2E8F0" android:textSize="13sp" />
+                <Switch android:id="@+id/swVoiceMod" android:layout_width="match_parent" android:layout_height="40dp" android:checked="true" android:text="Emotion Voice Modulation" android:textColor="#E2E8F0" android:textSize="13sp" />
+
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingTop="6dp" android:paddingBottom="4dp" android:text="Language &amp; Voice" android:textColor="#94A3B8" android:textSize="12sp" />
+                <Spinner android:id="@+id/spinnerLang" android:layout_width="match_parent" android:layout_height="42dp" android:layout_marginBottom="8dp" android:background="@drawable/pill_outline_bg" />
+                <Spinner android:id="@+id/spinnerVoice" android:layout_width="match_parent" android:layout_height="42dp" android:layout_marginBottom="8dp" android:background="@drawable/pill_outline_bg" />
+                <Spinner android:id="@+id/spinnerTheme" android:layout_width="match_parent" android:layout_height="42dp" android:layout_marginBottom="10dp" android:background="@drawable/pill_outline_bg" />
+
+                <TextView android:id="@+id/btnSettingsApiKey" android:layout_width="match_parent" android:layout_height="42dp" android:layout_marginBottom="8dp" android:background="@drawable/glow_btn_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="🔑  Set / Update Gemini API Key" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" />
+                <TextView android:id="@+id/btnAccessibility" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginBottom="8dp" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="♿  Enable Accessibility (Type, Scroll, Play)" android:textColor="#E2E8F0" android:textSize="12sp" />
+                <TextView android:id="@+id/btnEnableKeyboard" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginBottom="8dp" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="⌨  Enable &amp; Switch Alya AI Keyboard" android:textColor="#E2E8F0" android:textSize="12sp" />
+                <TextView android:id="@+id/btnSettingsMemory" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginBottom="8dp" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="🧠  View / Clear Unlimited Memory" android:textColor="#E2E8F0" android:textSize="12sp" />
+                <TextView android:id="@+id/btnAboutAlya" android:layout_width="match_parent" android:layout_height="40dp" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="ℹ  About ALYA AI v11.0" android:textColor="#E2E8F0" android:textSize="12sp" />
             </LinearLayout>
         </ScrollView>
+
+        <!-- 05. FILES SCREEN -->
+        <LinearLayout
+            android:id="@+id/tabFiles"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/hud_panel_bg"
+            android:orientation="vertical"
+            android:padding="12dp"
+            android:visibility="gone">
+
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingBottom="8dp" android:text="📁  My Files &amp; Images" android:textColor="#4FE3FF" android:textSize="16sp" android:textStyle="bold" />
+
+            <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingBottom="8dp" android:scrollbars="none">
+                <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal">
+                    <TextView android:id="@+id/fileCatAll" android:layout_width="wrap_content" android:layout_height="34dp" android:layout_marginEnd="6dp" android:background="@drawable/pill_active_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:paddingHorizontal="12dp" android:text="Downloads" android:textColor="#4FE3FF" android:textSize="12sp" android:textStyle="bold" />
+                    <TextView android:id="@+id/fileCatImg" android:layout_width="wrap_content" android:layout_height="34dp" android:layout_marginEnd="6dp" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:paddingHorizontal="12dp" android:text="Alya Images" android:textColor="#E2E8F0" android:textSize="12sp" />
+                    <TextView android:id="@+id/fileCatDoc" android:layout_width="wrap_content" android:layout_height="34dp" android:layout_marginEnd="6dp" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:paddingHorizontal="12dp" android:text="Documents" android:textColor="#E2E8F0" android:textSize="12sp" />
+                    <TextView android:id="@+id/fileCatAudio" android:layout_width="wrap_content" android:layout_height="34dp" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:paddingHorizontal="12dp" android:text="Audio" android:textColor="#E2E8F0" android:textSize="12sp" />
+                </LinearLayout>
+            </HorizontalScrollView>
+
+            <EditText android:id="@+id/etFileSearch" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginBottom="8dp" android:background="@drawable/pill_outline_bg" android:hint="Search files..." android:paddingHorizontal="14dp" android:textColor="#F8FAFC" android:textColorHint="#64748B" android:textSize="13sp" />
+
+            <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+                <TextView android:id="@+id/tvFilesList" android:layout_width="match_parent" android:layout_height="wrap_content" android:lineSpacingExtra="6dp" android:textColor="#F8FAFC" android:textSize="13sp" />
+            </ScrollView>
+        </LinearLayout>
     </FrameLayout>
 
-    <!-- Bottom Message Bar (Image Attach + Input + Mic + Send) -->
+    <!-- COMPOSER BAR -->
     <LinearLayout
+        android:id="@+id/composerBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
@@ -496,60 +525,57 @@
         android:paddingTop="8dp"
         android:paddingBottom="8dp">
 
-        <Button
-            android:id="@+id/btnAttachCamera"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="42dp"
-            android:layout_height="44dp"
-            android:layout_marginEnd="4dp"
-            android:padding="0dp"
-            android:text="📷"
-            android:textSize="15sp" />
+        <TextView android:id="@+id/btnAttachCamera" android:layout_width="44dp" android:layout_height="44dp" android:layout_marginEnd="6dp" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="📷" android:textSize="18sp" />
 
         <EditText
             android:id="@+id/etPrompt"
             android:layout_width="0dp"
             android:layout_height="44dp"
-            android:layout_marginEnd="4dp"
+            android:layout_marginEnd="6dp"
             android:layout_weight="1"
-            android:background="@drawable/hud_panel_bg"
-            android:hint="Type a message..."
-            android:paddingHorizontal="12dp"
-            android:textColor="@color/alya_text"
+            android:background="@drawable/pill_outline_bg"
+            android:hint="Ask Alya or give command..."
+            android:paddingHorizontal="14dp"
+            android:textColor="#F8FAFC"
             android:textColorHint="#64748B"
             android:textSize="14sp" />
 
-        <Button
-            android:id="@+id/btnMic"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:layout_marginEnd="4dp"
-            android:padding="0dp"
-            android:text="🎤"
-            android:textSize="15sp" />
-
-        <Button
-            android:id="@+id/btnSend"
-            android:layout_width="wrap_content"
-            android:layout_height="44dp"
-            android:text="Send"
-            android:textSize="12sp" />
+        <TextView android:id="@+id/btnMic" android:layout_width="44dp" android:layout_height="44dp" android:layout_marginEnd="6dp" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="🎤" android:textSize="18sp" />
+        <TextView android:id="@+id/btnSend" android:layout_width="wrap_content" android:layout_height="44dp" android:background="@drawable/glow_btn_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:paddingHorizontal="16dp" android:text="Send" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- 5-Tab Bottom Navigation: Home, Chat, Tools, Files, More -->
+    <!-- 5-TAB BOTTOM NAVIGATION BAR -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="54dp"
+        android:layout_height="58dp"
         android:background="@drawable/bottom_nav_bg"
         android:gravity="center"
         android:orientation="horizontal"
-        android:paddingHorizontal="4dp">
+        android:paddingHorizontal="6dp">
 
-        <Button android:id="@+id/navHome" style="@style/Widget.Material3.Button.TextButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:padding="0dp" android:text="Home" android:textColor="@color/alya_cyan" android:textSize="11sp" />
-        <Button android:id="@+id/navChat" style="@style/Widget.Material3.Button.TextButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:padding="0dp" android:text="Chat" android:textColor="#94A3B8" android:textSize="11sp" />
-        <Button android:id="@+id/navTools" style="@style/Widget.Material3.Button.TextButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:padding="0dp" android:text="Tools" android:textColor="#94A3B8" android:textSize="11sp" />
-        <Button android:id="@+id/navFiles" style="@style/Widget.Material3.Button.TextButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:padding="0dp" android:text="Files" android:textColor="#94A3B8" android:textSize="11sp" />
-        <Button android:id="@+id/navMore" style="@style/Widget.Material3.Button.TextButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:padding="0dp" android:text="More" android:textColor="#94A3B8" android:textSize="11sp" />
+        <LinearLayout android:id="@+id/navHome" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:clickable="true" android:focusable="true" android:gravity="center" android:orientation="vertical">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🏠" android:textSize="17sp" />
+            <TextView android:id="@+id/navHomeText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Home" android:textColor="#4FE3FF" android:textSize="11sp" android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/navChat" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:clickable="true" android:focusable="true" android:gravity="center" android:orientation="vertical">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="💬" android:textSize="17sp" />
+            <TextView android:id="@+id/navChatText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Chat" android:textColor="#94A3B8" android:textSize="11sp" />
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/navTools" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:clickable="true" android:focusable="true" android:gravity="center" android:orientation="vertical">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🛠" android:textSize="17sp" />
+            <TextView android:id="@+id/navToolsText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Tools" android:textColor="#94A3B8" android:textSize="11sp" />
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/navMore" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:clickable="true" android:focusable="true" android:gravity="center" android:orientation="vertical">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🧠" android:textSize="17sp" />
+            <TextView android:id="@+id/navMoreText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="AI Brain" android:textColor="#94A3B8" android:textSize="11sp" />
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/navFiles" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:clickable="true" android:focusable="true" android:gravity="center" android:orientation="vertical">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="📁" android:textSize="17sp" />
+            <TextView android:id="@+id/navFilesText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Files" android:textColor="#94A3B8" android:textSize="11sp" />
+        </LinearLayout>
     </LinearLayout>
 </LinearLayout>

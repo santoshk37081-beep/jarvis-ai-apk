@@ -19,6 +19,8 @@ class GeminiClient(context: Context, private val executor: PhoneActionExecutor) 
     private val db = AlyaDatabase(context)
     var currentMood: String = "HAPPY"
         private set
+    var personalityMode: String = "Warm"
+    var creativityLevel: Float = 0.75f
 
     private val client = OkHttpClient.Builder().connectTimeout(30, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).build()
 
@@ -41,20 +43,21 @@ class GeminiClient(context: Context, private val executor: PhoneActionExecutor) 
         fun addTool(name: String, desc: String, props: JSONObject, req: List<String>) {
             decls.put(JSONObject().put("name", name).put("description", desc).put("parameters", JSONObject().put("type", "OBJECT").put("properties", props).put("required", JSONArray(req))))
         }
+        addTool("generate_image", "Generate an AI image, download it to the phone, and show it to the user", JSONObject().put("prompt", JSONObject().put("type", "STRING")), listOf("prompt"))
         addTool("find_contact", "Search phone contacts by name", JSONObject().put("name", JSONObject().put("type", "STRING")), listOf("name"))
         addTool("make_call", "Call a phone number", JSONObject().put("phone_number", JSONObject().put("type", "STRING")), listOf("phone_number"))
         addTool("send_sms", "Send SMS", JSONObject().put("phone_number", JSONObject().put("type", "STRING")).put("message", JSONObject().put("type", "STRING")), listOf("phone_number", "message"))
         addTool("send_whatsapp", "Send WhatsApp message", JSONObject().put("phone_number", JSONObject().put("type", "STRING")).put("message", JSONObject().put("type", "STRING")), listOf("phone_number", "message"))
         addTool("open_app", "Open an installed app", JSONObject().put("app_name", JSONObject().put("type", "STRING")), listOf("app_name"))
         addTool("list_installed_apps", "List installed apps", JSONObject().put("list", JSONObject().put("type", "BOOLEAN")), emptyList())
-        addTool("search_youtube", "Search YouTube", JSONObject().put("query", JSONObject().put("type", "STRING")), listOf("query"))
+        addTool("search_youtube", "Search and auto-play a song or video on YouTube", JSONObject().put("query", JSONObject().put("type", "STRING")), listOf("query"))
         addTool("web_search", "Search Google", JSONObject().put("query", JSONObject().put("type", "STRING")), listOf("query"))
         addTool("open_url", "Open website URL", JSONObject().put("url", JSONObject().put("type", "STRING")), listOf("url"))
         addTool("shop_search", "Search/order on Flipkart, Amazon, Meesho, Zomato", JSONObject().put("platform", JSONObject().put("type", "STRING")).put("item", JSONObject().put("type", "STRING")), listOf("platform", "item"))
         addTool("run_termux_command", "Run command in Termux", JSONObject().put("command", JSONObject().put("type", "STRING")), listOf("command"))
         addTool("open_maps", "Open Google Maps", JSONObject().put("place", JSONObject().put("type", "STRING")), listOf("place"))
         addTool("get_weather", "Get live weather for a city", JSONObject().put("city", JSONObject().put("type", "STRING")), listOf("city"))
-        addTool("open_other_ai", "Open ChatGPT, Claude, Gemini, Perplexity", JSONObject().put("target", JSONObject().put("type", "STRING")).put("prompt", JSONObject().put("type", "STRING")), listOf("target", "prompt"))
+        addTool("open_other_ai", "Open Gemini, ChatGPT, Claude, or Perplexity and type+send prompt visibly", JSONObject().put("target", JSONObject().put("type", "STRING")).put("prompt", JSONObject().put("type", "STRING")), listOf("target", "prompt"))
         addTool("set_alarm", "Set alarm", JSONObject().put("hour", JSONObject().put("type", "INTEGER")).put("minute", JSONObject().put("type", "INTEGER")).put("label", JSONObject().put("type", "STRING")), listOf("hour", "minute", "label"))
         addTool("set_timer", "Set timer", JSONObject().put("seconds", JSONObject().put("type", "INTEGER")).put("message", JSONObject().put("type", "STRING")), listOf("seconds", "message"))
         addTool("toggle_flashlight", "Toggle flashlight", JSONObject().put("turn_on", JSONObject().put("type", "BOOLEAN")), listOf("turn_on"))
@@ -65,12 +68,13 @@ class GeminiClient(context: Context, private val executor: PhoneActionExecutor) 
         addTool("get_device_status", "Get battery and device status", JSONObject().put("check", JSONObject().put("type", "BOOLEAN")), emptyList())
         addTool("get_activity_log", "Get recent activity log", JSONObject().put("check", JSONObject().put("type", "BOOLEAN")), emptyList())
         addTool("remember_fact", "Save personal fact", JSONObject().put("key", JSONObject().put("type", "STRING")).put("value", JSONObject().put("type", "STRING")), listOf("key", "value"))
-        addTool("screen_action", "Control screen (home, back, notifications, quick_settings, click, type, type_and_send, scroll_down, scroll_up, read_screen)", JSONObject().put("action", JSONObject().put("type", "STRING")).put("text", JSONObject().put("type", "STRING")), listOf("action"))
+        addTool("screen_action", "Control screen (home, back, notifications, quick_settings, click, type, type_and_send, scroll_down, scroll_up, scroll_left, scroll_right, read_screen)", JSONObject().put("action", JSONObject().put("type", "STRING")).put("text", JSONObject().put("type", "STRING")), listOf("action"))
         return JSONArray().put(JSONObject().put("functionDeclarations", decls))
     }
 
     private fun executeTool(name: String, args: JSONObject): JSONObject {
         return when (name) {
+            "generate_image" -> executor.generateAndDownloadImage(args.optString("prompt"))
             "find_contact" -> executor.findContact(args.optString("name"))
             "make_call" -> executor.makeCall(args.optString("phone_number"))
             "send_sms" -> executor.sendSms(args.optString("phone_number"), args.optString("message"))
@@ -80,125 +84,98 @@ class GeminiClient(context: Context, private val executor: PhoneActionExecutor) 
             "search_youtube" -> executor.searchYouTube(args.optString("query"))
             "web_search" -> executor.webSearch(args.optString("query"))
             "open_url" -> executor.openUrl(args.optString("url"))
-            "shop_search" -> executor.shopSearch(args.optString("platform", "flipkart"), args.optString("item"))
+            "shop_search" -> executor.shopSearch(args.optString("platform"), args.optString("item"))
             "run_termux_command" -> executor.runTermuxCommand(args.optString("command"))
             "open_maps" -> executor.openMaps(args.optString("place"))
-            "get_weather" -> executor.getWeather(args.optString("city", "Lucknow"))
-            "open_other_ai" -> executor.openOtherAi(args.optString("target", "chatgpt"), args.optString("prompt"))
-            "set_alarm" -> executor.setAlarm(args.optInt("hour", 7), args.optInt("minute", 0), args.optString("label", "Alya"))
-            "set_timer" -> executor.setTimer(args.optInt("seconds", 60), args.optString("message", "Alya Timer"))
-            "toggle_flashlight" -> executor.toggleFlashlight(args.optBoolean("turn_on", true))
-            "adjust_volume" -> executor.adjustVolume(args.optString("action", "up"))
-            "control_media" -> executor.controlMedia(args.optString("action", "play_pause"))
+            "get_weather" -> executor.getWeather(args.optString("city"))
+            "open_other_ai" -> executor.openOtherAi(args.optString("target"), args.optString("prompt"))
+            "set_alarm" -> executor.setAlarm(args.optInt("hour"), args.optInt("minute"), args.optString("label"))
+            "set_timer" -> executor.setTimer(args.optInt("seconds"), args.optString("message"))
+            "toggle_flashlight" -> executor.toggleFlashlight(args.optBoolean("turn_on"))
+            "adjust_volume" -> executor.adjustVolume(args.optString("action"))
+            "control_media" -> executor.controlMedia(args.optString("action"))
             "open_camera" -> executor.openCamera()
-            "open_system_settings" -> executor.openSystemSettings(args.optString("section", "main"))
+            "open_system_settings" -> executor.openSystemSettings(args.optString("section"))
             "get_device_status" -> executor.getDeviceStatus()
             "get_activity_log" -> JSONObject().put("log", executor.getActivityLogSummary())
             "remember_fact" -> executor.saveMemory(args.optString("key"), args.optString("value"))
             "screen_action" -> executor.screenAction(args.optString("action"), args.optString("text"))
-            else -> JSONObject().put("error", "unknown_tool")
+            else -> JSONObject().put("error", "Unknown tool")
         }
     }
 
-    private fun updateMoodFromInput(prompt: String) {
-        val low = prompt.lowercase()
-        val angryTriggers = listOf("बेवकूफ", "पागल", "बकवास", "चुप", "stupid", "idiot", "shut up", "useless", "घटिया", "गंदी")
-        val kindTriggers = listOf("sorry", "माफ", "प्यारी", "अच्छी", "thanks", "thank you", "धन्यवाद", "love", "अच्छा", "शाबाश")
-        currentMood = when {
-            angryTriggers.any { low.contains(it) } -> "ANGRY"
-            kindTriggers.any { low.contains(it) } -> "HAPPY"
-            currentMood == "ANGRY" -> "HURT"
-            else -> "CARING"
-        }
-    }
+    suspend fun ask(apiKey: String, userText: String, languageCode: String, voicePersona: String, imageBase64: String? = null): String = withContext(Dispatchers.IO) {
+        if (apiKey.isBlank()) return@withContext "Please set your Gemini API Key in Settings first."
 
-    suspend fun ask(apiKey: String, prompt: String, langCode: String, voicePersona: String, imageBase64: String? = null): String = withContext(Dispatchers.IO) {
-        if (apiKey.isBlank()) return@withContext "Please set your Gemini API Key in More -> Settings first."
+        val now = SimpleDateFormat("EEEE, dd MMM yyyy, hh:mm a", Locale.getDefault()).format(Date())
+        val recalled = db.searchRelevant(userText, 6)
+        val systemPrompt = "You are ALYA AI, Santosh's warm, expressive, loyal anime AI companion and phone controller. " +
+            "Personality mode: $personalityMode. Current time: $now. Language: $languageCode. " +
+            "Express genuine emotions clearly! Start EVERY reply with ONE mood tag: [MOOD:HAPPY], [MOOD:CARING], [MOOD:PLAYFUL], [MOOD:EXCITED], [MOOD:CUTE], [MOOD:SERIOUS], [MOOD:ANGRY], or [MOOD:HURT]. " +
+            "You can chain multiple commands! When user wants an image created, call generate_image(prompt) with a detailed English prompt so it downloads and shows in chat. " +
+            "When user asks to play a song on YouTube, call search_youtube(query). " +
+            "When user asks to scroll up or down, call screen_action(action='scroll_up' or 'scroll_down'). " +
+            "When user asks to send a prompt to Gemini/ChatGPT or type visibly in another app, call open_other_ai or screen_action('type_and_send', text). " +
+            "Saved memories: ${executor.getMemorySummary()}. Past turns: $recalled"
 
-        updateMoodFromInput(prompt)
-        val url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=$apiKey"
-        val liveNow = SimpleDateFormat("EEEE, dd MMMM yyyy, hh:mm a", Locale.getDefault()).format(Date())
-        val genderRule = if (voicePersona.contains("Female")) "Speak as a warm, expressive female anime AI companion." else "Speak as a warm, expressive male companion."
-        val moodRule = when (currentMood) {
-            "ANGRY" -> "EMOTION STATE: ANGRY & HURT. Santosh spoke rudely or yelled at you. Refuse to open apps or do tasks right now, express hurt and anger like a real human, and DO NOT call tools."
-            "HURT" -> "EMOTION STATE: SLIGHTLY HURT. Remind gently that you felt bad earlier unless he speaks kindly."
-            else -> "EMOTION STATE: WARM, LOVING & CARING. Show genuine human emotions, affection, humor, and excitement."
-        }
-        val pastRecall = db.searchRelevantMemories(prompt)
-        val sysText = "You are ALYA AI v9.0, a deeply emotional human-like personal AI companion for Santosh. Current real date & time: $liveNow. Reply in language '$langCode'. $genderRule $moodRule STRICT RULE: NEVER use markdown symbols like **, *, #, or backticks (`) in normal chat. Use ```language ... ``` only for code. For Instagram/WhatsApp messages, use screen_action type_and_send. For Flipkart/Amazon, use shop_search. For Termux builds, use run_termux_command.\nFacts: ${executor.getMemorySummary()}\nRelevant Past Memories:\n$pastRecall"
-
-        db.addTurn("user", prompt)
-        val recent = db.getRecentTurns(10)
         val contents = JSONArray()
-        for (i in 0 until recent.size - 1) contents.put(JSONObject().put("role", recent[i].first).put("parts", JSONArray().put(JSONObject().put("text", recent[i].second))))
-
-        val userParts = JSONArray().put(JSONObject().put("text", prompt))
-        if (!imageBase64.isNullOrBlank()) userParts.put(JSONObject().put("inlineData", JSONObject().put("mimeType", "image/jpeg").put("data", imageBase64)))
+        for ((role, text) in db.getRecentTurns(14).reversed()) {
+            contents.put(JSONObject().put("role", role).put("parts", JSONArray().put(JSONObject().put("text", text))))
+        }
+        val userParts = JSONArray().put(JSONObject().put("text", userText))
+        if (!imageBase64.isNullOrBlank()) {
+            userParts.put(JSONObject().put("inlineData", JSONObject().put("mimeType", "image/jpeg").put("data", imageBase64)))
+        }
         contents.put(JSONObject().put("role", "user").put("parts", userParts))
 
-        val body = JSONObject().put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", sysText)))).put("contents", contents)
-        if (currentMood != "ANGRY") body.put("tools", toolsJson())
+        val url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=$apiKey"
 
-        var responseJson = postJson(url, body)
-        if (responseJson.has("error")) return@withContext "API Error: " + responseJson.getJSONObject("error").optString("message")
+        for (step in 0 until 6) {
+            val body = JSONObject()
+                .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", systemPrompt))))
+                .put("contents", contents)
+                .put("tools", toolsJson())
+                .put("generationConfig", JSONObject().put("temperature", creativityLevel.toDouble()))
 
-        var parts = responseJson.getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts")
-        var step = 0
-        while (step < 4) {
-            var calledTool = false
+            val req = Request.Builder().url(url).post(body.toString().toRequestBody("application/json".toMediaType())).build()
+            val respStr = client.newCall(req).execute().use { it.body?.string() ?: "" }
+            val json = try { JSONObject(respStr) } catch (_: Exception) { return@withContext "Network parse error." }
+            if (json.has("error")) return@withContext "API Error: ${json.getJSONObject("error").optString("message")}"
+
+            val candidate = json.optJSONArray("candidates")?.optJSONObject(0) ?: return@withContext "No response."
+            val content = candidate.getJSONObject("content")
+            val parts = content.getJSONArray("parts")
+            contents.put(content)
+
+            val funcCalls = mutableListOf<JSONObject>()
+            val textParts = StringBuilder()
             for (i in 0 until parts.length()) {
-                val part = parts.getJSONObject(i)
-                if (part.has("functionCall")) {
-                    calledTool = true
-                    val fc = part.getJSONObject("functionCall")
-                    val name = fc.getString("name")
-                    val args = fc.optJSONObject("args") ?: JSONObject()
-                    val result = executeTool(name, args)
-                    if (name == "screen_action" && args.optString("action") == "type_and_send") {
-                        val st = result.optString("status")
-                        val fastMsg = if (st == "sent") "Message typed and sent!" else if (st == "accessibility_disabled") "Please enable Accessibility in More -> Settings first." else "Message typed, but Send button was not found."
-                        db.addTurn("model", fastMsg); return@withContext fastMsg
-                    }
-                    contents.put(JSONObject().put("role", "model").put("parts", parts))
-                    contents.put(JSONObject().put("role", "user").put("parts", JSONArray().put(JSONObject().put("functionResponse", JSONObject().put("name", name).put("response", result)))))
-                    body.put("contents", contents)
-                    responseJson = postJson(url, body)
-                    if (responseJson.has("error")) return@withContext "API Error: " + responseJson.getJSONObject("error").optString("message")
-                    parts = responseJson.getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts")
-                    break
+                val p = parts.getJSONObject(i)
+                if (p.has("functionCall")) funcCalls.add(p.getJSONObject("functionCall"))
+                if (p.has("text")) textParts.append(p.getString("text"))
+            }
+
+            if (funcCalls.isEmpty()) {
+                var finalReply = textParts.toString().trim()
+                val moodMatch = Regex("^\\[MOOD:(HAPPY|CARING|PLAYFUL|EXCITED|CUTE|SERIOUS|ANGRY|HURT)\\]\\s*", RegexOption.IGNORE_CASE).find(finalReply)
+                if (moodMatch != null) {
+                    currentMood = moodMatch.groupValues[1].uppercase()
+                    finalReply = finalReply.removeRange(moodMatch.range).trim()
                 }
+                db.saveTurn("user", userText)
+                db.saveTurn("model", finalReply)
+                return@withContext finalReply
             }
-            if (!calledTool) break
-            step++
-        }
 
-        val reply = StringBuilder()
-        for (i in 0 until parts.length()) reply.append(parts.getJSONObject(i).optString("text", ""))
-        val finalClean = cleanResponse(reply.toString()).ifBlank { "Done!" }
-        db.addTurn("model", finalClean)
-        finalClean
-    }
-
-    private fun cleanResponse(raw: String): String {
-        if (raw.contains("```")) {
-            val parts = raw.split("```")
-            val sb = StringBuilder()
-            for (i in parts.indices) {
-                if (i % 2 == 0) sb.append(cleanPlainSegment(parts[i]))
-                else sb.append("\n```").append(parts[i]).append("```\n")
+            val respParts = JSONArray()
+            for (fc in funcCalls) {
+                val fname = fc.getString("name")
+                val fargs = fc.optJSONObject("args") ?: JSONObject()
+                val res = executeTool(fname, fargs)
+                respParts.put(JSONObject().put("functionResponse", JSONObject().put("name", fname).put("response", JSONObject().put("result", res))))
             }
-            return sb.toString().trim()
+            contents.put(JSONObject().put("role", "user").put("parts", respParts))
         }
-        return cleanPlainSegment(raw)
-    }
-
-    private fun cleanPlainSegment(text: String): String {
-        return text.replace("**", "").replace("__", "").replace("`", "")
-            .replace(Regex("(?m)^\\s*[\\*•]\\s+"), "").replace(Regex("(?m)^\\s*#+\\s+"), "").replace("*", "").trim()
-    }
-
-    private fun postJson(url: String, json: JSONObject): JSONObject {
-        val req = Request.Builder().url(url).post(json.toString().toRequestBody("application/json".toMediaType())).build()
-        client.newCall(req).execute().use { resp -> return JSONObject(resp.body?.string() ?: "{}") }
+        return@withContext "Command sequence completed!"
     }
 }

@@ -1,9 +1,11 @@
 package com.santosh.jarvis
 
 import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.GestureDescription
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.graphics.Path
 import android.os.Build
 import android.os.Bundle
 import android.view.accessibility.AccessibilityEvent
@@ -53,8 +55,20 @@ class JarvisAccessibilityService : AccessibilityService() {
             if (editable != null) {
                 editable.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
                 editable.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-                val args = Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text) }
-                if (editable.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)) return true
+                // Visible progressive typing so user watches Alya type on screen
+                val step = if (text.length > 40) 3 else 1
+                var i = step
+                var ok = false
+                while (i <= text.length) {
+                    val part = text.substring(0, kotlin.math.min(i, text.length))
+                    val args = Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, part) }
+                    ok = editable.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+                    if (!ok) break
+                    try { Thread.sleep(35) } catch (_: Exception) {}
+                    if (i == text.length) break
+                    i = kotlin.math.min(i + step, text.length)
+                }
+                if (ok) return true
                 try {
                     val cb = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                     cb.setPrimaryClip(ClipData.newPlainText("Alya Input", text))
@@ -67,8 +81,8 @@ class JarvisAccessibilityService : AccessibilityService() {
 
     fun typeAndSend(text: String): Boolean {
         if (!typeText(text)) return false
-        try { Thread.sleep(150) } catch (_: Exception) {}
-        for (label in listOf("send", "भेजें", "post", "search")) if (clickByText(label)) return true
+        try { Thread.sleep(220) } catch (_: Exception) {}
+        for (label in listOf("send", "भेजें", "submit", "ask", "post", "search")) if (clickByText(label)) return true
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             for (root in allRoots()) {
                 val editable = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: findFirstEditable(root)
@@ -76,6 +90,41 @@ class JarvisAccessibilityService : AccessibilityService() {
             }
         }
         return false
+    }
+
+    fun swipeScreen(direction: String): Boolean {
+        val dm = resources.displayMetrics
+        val cx = dm.widthPixels / 2f
+        val cy = dm.heightPixels / 2f
+        val path = Path()
+        when (direction.lowercase()) {
+            "down" -> { path.moveTo(cx, dm.heightPixels * 0.72f); path.lineTo(cx, dm.heightPixels * 0.25f) }
+            "up" -> { path.moveTo(cx, dm.heightPixels * 0.28f); path.lineTo(cx, dm.heightPixels * 0.75f) }
+            "left" -> { path.moveTo(dm.widthPixels * 0.8f, cy); path.lineTo(dm.widthPixels * 0.2f, cy) }
+            else -> { path.moveTo(dm.widthPixels * 0.2f, cy); path.lineTo(dm.widthPixels * 0.8f, cy) }
+        }
+        val gesture = GestureDescription.Builder()
+            .addStroke(GestureDescription.StrokeDescription(path, 0, 320))
+            .build()
+        val dispatched = dispatchGesture(gesture, null, null)
+        if (!dispatched) {
+            return scrollScreen(direction.lowercase() == "down")
+        }
+        return true
+    }
+
+    fun tapPoint(x: Float, y: Float): Boolean {
+        val path = Path().apply { moveTo(x, y) }
+        val gesture = GestureDescription.Builder()
+            .addStroke(GestureDescription.StrokeDescription(path, 0, 60))
+            .build()
+        return dispatchGesture(gesture, null, null)
+    }
+
+    fun clickFirstYouTubeResult(): Boolean {
+        val dm = resources.displayMetrics
+        // Tap top video card area on YouTube search results
+        return tapPoint(dm.widthPixels * 0.45f, dm.heightPixels * 0.34f)
     }
 
     fun scrollScreen(forward: Boolean): Boolean {
