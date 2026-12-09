@@ -181,7 +181,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         val savedName = getSharedPreferences("jarvis_prefs", MODE_PRIVATE).getString("user_name", "")?.trim() ?: ""
         val greetName = if (savedName.isNotEmpty()) savedName else "Friend"
         tvHomePreview.text = "Alya: Ready for your command, $greetName!"
-        addChatBubble("Hello $greetName! ALYA AI v14 is ready.", isUser = false)
+        addChatBubble("Hello $greetName! ALYA AI v16 Final is ready.", isUser = false)
         if (savedName.isEmpty() || (getSharedPreferences("jarvis_prefs", MODE_PRIVATE).getString("api_key", "") ?: "").isBlank()) {
             showApiKeyDialog()
         }
@@ -279,7 +279,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         findViewById<View>(R.id.btnEnableKeyboard).setOnClickListener { startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) }
         findViewById<View>(R.id.btnSettingsMemory).setOnClickListener { showMemoryDialog() }
         findViewById<View>(R.id.btnAboutAlya).setOnClickListener {
-            AlertDialog.Builder(this).setTitle("About ALYA AI v13.0 Classic Pro")
+            AlertDialog.Builder(this).setTitle("About ALYA AI v16.0 Final")
                 .setMessage("Classic UI + Instagram Auto-Post/Story, Command Queue, Auto-Next Listen, Visible Typing, YouTube Auto-Play, Image Download, Scroll Up/Down, Floating Alya.")
                 .setPositiveButton("OK", null).show()
         }
@@ -373,7 +373,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 col.addView(ImageView(this).apply { layoutParams = LinearLayout.LayoutParams(520, 520).apply { bottomMargin = 12 }; scaleType = ImageView.ScaleType.CENTER_CROP; setImageBitmap(bmp) })
             }
         }
-        col.addView(TextView(this).apply { text = message; setTextColor(Color.parseColor("#F8FAFC")); textSize = 14f; setLineSpacing(6f, 1f); setTextIsSelectable(true) })
+        col.addView(TextView(this).apply { text = message.replace("**", ""); setTextColor(Color.parseColor("#F8FAFC")); textSize = 14f; setLineSpacing(6f, 1f); setTextIsSelectable(true) })
         row.addView(col); chatContainer.addView(row); scrollChat.post { scrollChat.fullScroll(ScrollView.FOCUS_DOWN) }
     }
 

@@ -113,7 +113,7 @@ class GeminiClient(context: Context, private val executor: PhoneActionExecutor) 
         val now = SimpleDateFormat("EEEE, dd MMM yyyy, hh:mm a", Locale.getDefault()).format(Date())
         val recalled = db.searchRelevantMemories(userText)
         val userName = appContext.getSharedPreferences("jarvis_prefs", Context.MODE_PRIVATE).getString("user_name", "Friend")?.ifBlank { "Friend" } ?: "Friend"
-        val systemPrompt = "You are ALYA AI, $userName's warm, expressive, loyal anime AI companion and phone controller. Always address the user as $userName (never assume any other name). " +
+        val systemPrompt = "You are ALYA AI, $userName's warm, expressive, loyal hologram AI companion and phone controller. Always address the user as $userName (never assume any other name). " +
             "Personality mode: $personalityMode. Current time: $now. Language: $languageCode. " +
             "Express genuine emotions clearly! Start EVERY reply with ONE mood tag: [MOOD:HAPPY], [MOOD:CARING], [MOOD:PLAYFUL], [MOOD:EXCITED], [MOOD:CUTE], [MOOD:SERIOUS], [MOOD:ANGRY], or [MOOD:HURT]. " +
             "You can chain multiple commands! When user wants an image created, call generate_image(prompt) with a detailed English prompt so it downloads and shows in chat. " +
