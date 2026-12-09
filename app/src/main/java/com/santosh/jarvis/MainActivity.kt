@@ -8,6 +8,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
@@ -41,6 +43,10 @@ import java.util.Locale
 
 class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
+    private lateinit var rootBgFrame: FrameLayout
+    private lateinit var ivCustomBg: ImageView
+    private lateinit var bgScrim: View
+    private lateinit var tvHologramOrb: TextView
     private lateinit var rootContainer: LinearLayout
     private lateinit var chatContainer: LinearLayout
     private lateinit var tvHomePreview: TextView
@@ -79,7 +85,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private val languages = listOf("hi-IN", "en-IN", "en-US", "de-DE", "ja-JP", "es-ES", "fr-FR", "ar-SA", "ko-KR", "ru-RU", "pt-BR", "it-IT")
     private val personas = listOf("Female Voice", "Male Voice")
-    private val themes = listOf("Cyber Purple & Cyan", "Sakura Pink", "Electric Blue")
+    private val themes = listOf("Hologram Navy (#070A22)", "Sakura Night (#18071E)", "Electric Cobalt (#040D2B)", "Emerald Matrix (#031712)", "Crimson Shadow (#1C050C)", "AMOLED Black (#000000)")
 
     private val cameraLauncher = registerForActivityResult(ActivityResultContracts.TakePicturePreview()) { bmp: Bitmap? ->
         if (bmp != null) {
@@ -90,11 +96,38 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    private val galleryBgLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri != null) {
+            try {
+                contentResolver.openInputStream(uri)?.use { inp ->
+                    val outFile = File(filesDir, "custom_bg.jpg")
+                    java.io.FileOutputStream(outFile).use { out -> inp.copyTo(out) }
+                }
+                applySavedCustomBg()
+                Toast.makeText(this, "Custom photo wallpaper applied!", Toast.LENGTH_SHORT).show()
+            } catch (_: Exception) {
+                Toast.makeText(this, "Could not load photo", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
+        rootBgFrame = findViewById(R.id.rootBgFrame)
+        ivCustomBg = findViewById(R.id.ivCustomBg)
+        bgScrim = findViewById(R.id.bgScrim)
+        tvHologramOrb = findViewById(R.id.tvHologramOrb)
         rootContainer = findViewById(R.id.rootContainer)
+
+        ObjectAnimator.ofFloat(tvHologramOrb, "scaleX", 0.96f, 1.05f).apply {
+            duration = 1500; repeatMode = ValueAnimator.REVERSE; repeatCount = ValueAnimator.INFINITE; start()
+        }
+        ObjectAnimator.ofFloat(tvHologramOrb, "scaleY", 0.96f, 1.05f).apply {
+            duration = 1500; repeatMode = ValueAnimator.REVERSE; repeatCount = ValueAnimator.INFINITE; start()
+        }
+        applySavedCustomBg()
         chatContainer = findViewById(R.id.chatContainer)
         tvHomePreview = findViewById(R.id.tvHomePreview)
         tvHudStatus = findViewById(R.id.tvHudStatus)
@@ -123,10 +156,20 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         spinnerVoice.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, personas)
         spinnerTheme.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, themes)
 
+        val savedTheme = getSharedPreferences("jarvis_prefs", MODE_PRIVATE).getInt("theme_idx", 0)
+        if (savedTheme in themes.indices) spinnerTheme.setSelection(savedTheme)
         spinnerTheme.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, pos: Int, id: Long) {
-                val bg = when (pos) { 1 -> Color.parseColor("#18071E"); 2 -> Color.parseColor("#040D2B"); else -> Color.parseColor("#070A22") }
-                rootContainer.setBackgroundColor(bg)
+                getSharedPreferences("jarvis_prefs", MODE_PRIVATE).edit().putInt("theme_idx", pos).apply()
+                val bg = when (pos) {
+                    1 -> Color.parseColor("#18071E")
+                    2 -> Color.parseColor("#040D2B")
+                    3 -> Color.parseColor("#031712")
+                    4 -> Color.parseColor("#1C050C")
+                    5 -> Color.parseColor("#000000")
+                    else -> Color.parseColor("#070A22")
+                }
+                rootBgFrame.setBackgroundColor(bg)
             }
             override fun onNothingSelected(parent: AdapterView<*>?) {}
         }
@@ -225,6 +268,12 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         })
 
         // Settings
+        findViewById<View>(R.id.btnPickCustomPhoto).setOnClickListener { galleryBgLauncher.launch("image/*") }
+        findViewById<View>(R.id.btnResetCustomPhoto).setOnClickListener {
+            File(filesDir, "custom_bg.jpg").delete()
+            applySavedCustomBg()
+            Toast.makeText(this, "Reset to theme background", Toast.LENGTH_SHORT).show()
+        }
         findViewById<View>(R.id.btnSettingsApiKey).setOnClickListener { showApiKeyDialog() }
         findViewById<View>(R.id.btnAccessibility).setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         findViewById<View>(R.id.btnEnableKeyboard).setOnClickListener { startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) }
@@ -361,10 +410,31 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     override fun onResume() { super.onResume(); refreshHudStatus() }
 
+    private fun applySavedCustomBg() {
+        val f = File(filesDir, "custom_bg.jpg")
+        if (f.exists()) {
+            val bmp = BitmapFactory.decodeFile(f.absolutePath)
+            if (bmp != null) {
+                ivCustomBg.setImageBitmap(bmp)
+                ivCustomBg.visibility = View.VISIBLE
+                bgScrim.visibility = View.VISIBLE
+                return
+            }
+        }
+        ivCustomBg.visibility = View.GONE
+        bgScrim.visibility = View.GONE
+    }
+
     private fun refreshHudStatus() {
         val bat = executor.getDeviceStatus().optInt("battery_percent", 0)
         val acc = if (JarvisAccessibilityService.instance != null) "ACCESS: ON" else "ACCESS: OFF"
         tvHudStatus.text = "BAT: $bat% • $acc • MOOD: ${gemini.currentMood}"
+        val orbRes = when (gemini.currentMood) {
+            "ANGRY", "HURT" -> R.drawable.orb_angry
+            "CARING", "CUTE", "PLAYFUL" -> R.drawable.orb_caring
+            else -> R.drawable.classic_orb_inner
+        }
+        tvHologramOrb.setBackgroundResource(orbRes)
     }
 
     private fun startSingleListen() {

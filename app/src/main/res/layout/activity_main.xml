@@ -1,11 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/rootContainer"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/rootBgFrame"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#070A22"
-    android:orientation="vertical"
-    android:padding="12dp">
+    android:background="#070A22">
+
+    <ImageView
+        android:id="@+id/ivCustomBg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="centerCrop"
+        android:visibility="gone" />
+
+    <View
+        android:id="@+id/bgScrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#A6070A22"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/rootContainer"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="12dp">
 
     <!-- CLASSIC TOP BAR: [Menu] ALYA AI [Settings] -->
     <LinearLayout
@@ -103,6 +122,7 @@
                         android:background="@drawable/classic_orb_outer">
 
                         <TextView
+                            android:id="@+id/tvHologramOrb"
                             android:layout_width="86dp"
                             android:layout_height="86dp"
                             android:layout_gravity="center"
@@ -381,11 +401,15 @@
                 <Spinner android:id="@+id/spinnerVoice" android:layout_width="match_parent" android:layout_height="42dp" android:layout_marginBottom="8dp" android:background="@drawable/pill_outline_bg" />
                 <Spinner android:id="@+id/spinnerTheme" android:layout_width="match_parent" android:layout_height="42dp" android:layout_marginBottom="10dp" android:background="@drawable/pill_outline_bg" />
 
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="8dp" android:orientation="horizontal">
+                    <TextView android:id="@+id/btnPickCustomPhoto" android:layout_width="0dp" android:layout_height="40dp" android:layout_marginEnd="6dp" android:layout_weight="1" android:background="@drawable/pill_active_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="Set Custom Photo BG" android:textColor="#4FE3FF" android:textSize="12sp" android:textStyle="bold" />
+                    <TextView android:id="@+id/btnResetCustomPhoto" android:layout_width="wrap_content" android:layout_height="40dp" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:paddingHorizontal="14dp" android:text="Reset BG" android:textColor="#E2E8F0" android:textSize="12sp" />
+                </LinearLayout>
                 <TextView android:id="@+id/btnSettingsApiKey" android:layout_width="match_parent" android:layout_height="42dp" android:layout_marginBottom="8dp" android:background="@drawable/glow_btn_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="Welcome Setup &amp; Gemini API Key" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" />
                 <TextView android:id="@+id/btnAccessibility" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginBottom="8dp" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="Enable Accessibility (Insta, Scroll, Type, YouTube)" android:textColor="#E2E8F0" android:textSize="12sp" />
                 <TextView android:id="@+id/btnEnableKeyboard" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginBottom="8dp" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="Enable &amp; Switch Alya AI Keyboard" android:textColor="#E2E8F0" android:textSize="12sp" />
                 <TextView android:id="@+id/btnSettingsMemory" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginBottom="8dp" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="View / Clear Unlimited Memory" android:textColor="#E2E8F0" android:textSize="12sp" />
-                <TextView android:id="@+id/btnAboutAlya" android:layout_width="match_parent" android:layout_height="40dp" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="About ALYA AI v14.0 Public Ready" android:textColor="#E2E8F0" android:textSize="12sp" />
+                <TextView android:id="@+id/btnAboutAlya" android:layout_width="match_parent" android:layout_height="40dp" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="About ALYA AI v16.0 Final Hologram" android:textColor="#E2E8F0" android:textSize="12sp" />
             </LinearLayout>
         </ScrollView>
     </FrameLayout>
@@ -452,4 +476,5 @@
         <TextView android:id="@+id/navFiles" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:clickable="true" android:focusable="true" android:gravity="center" android:text="Files" android:textColor="#94A3B8" android:textSize="12sp" />
         <TextView android:id="@+id/navMore" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:clickable="true" android:focusable="true" android:gravity="center" android:text="Settings" android:textColor="#94A3B8" android:textSize="12sp" />
     </LinearLayout>
-</LinearLayout>
+    </LinearLayout>
+</FrameLayout>
