@@ -43,6 +43,7 @@ class GeminiClient(context: Context, private val executor: PhoneActionExecutor) 
         fun addTool(name: String, desc: String, props: JSONObject, req: List<String>) {
             decls.put(JSONObject().put("name", name).put("description", desc).put("parameters", JSONObject().put("type", "OBJECT").put("properties", props).put("required", JSONArray(req))))
         }
+        addTool("post_instagram", "Open Instagram Post or Story and type an English caption/hashtags", JSONObject().put("type", JSONObject().put("type", "STRING")).put("english_caption", JSONObject().put("type", "STRING")), listOf("type", "english_caption"))
         addTool("generate_image", "Generate an AI image, download it to the phone, and show it to the user", JSONObject().put("prompt", JSONObject().put("type", "STRING")), listOf("prompt"))
         addTool("find_contact", "Search phone contacts by name", JSONObject().put("name", JSONObject().put("type", "STRING")), listOf("name"))
         addTool("make_call", "Call a phone number", JSONObject().put("phone_number", JSONObject().put("type", "STRING")), listOf("phone_number"))
@@ -74,6 +75,7 @@ class GeminiClient(context: Context, private val executor: PhoneActionExecutor) 
 
     private fun executeTool(name: String, args: JSONObject): JSONObject {
         return when (name) {
+            "post_instagram" -> executor.postInstagram(args.optString("type"), args.optString("english_caption"))
             "generate_image" -> executor.generateAndDownloadImage(args.optString("prompt"))
             "find_contact" -> executor.findContact(args.optString("name"))
             "make_call" -> executor.makeCall(args.optString("phone_number"))

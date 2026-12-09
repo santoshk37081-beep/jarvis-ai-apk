@@ -141,6 +141,23 @@ class PhoneActionExecutor(private val context: Context) {
         return JSONObject().put("status", "opened").put("platform", platform).put("item", item)
     }
 
+    fun postInstagram(type: String, englishCaption: String): JSONObject {
+        val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        cb.setPrimaryClip(ClipData.newPlainText("Instagram Caption", englishCaption))
+        val opened = openApp("Instagram")
+        Thread {
+            try { Thread.sleep(1800) } catch (_: Exception) {}
+            val svc = JarvisAccessibilityService.instance
+            if (svc != null) {
+                if (type.lowercase().contains("story")) svc.clickByText("Your story") else svc.clickByText("Create")
+                try { Thread.sleep(1200) } catch (_: Exception) {}
+                svc.typeText(englishCaption)
+            }
+        }.start()
+        logActivity("Instagram $type prepared with English caption")
+        return JSONObject().put("status", "opened_instagram").put("caption_copied", true).put("open_result", opened)
+    }
+
     fun openOtherAi(target: String, prompt: String): JSONObject {
         val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         cb.setPrimaryClip(ClipData.newPlainText("AI Prompt", prompt))

@@ -36,6 +36,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.ArrayDeque
 import java.util.Locale
 
 class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
@@ -49,7 +50,6 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private lateinit var scrollChat: ScrollView
     private lateinit var tabHome: ScrollView
     private lateinit var tabChat: LinearLayout
-    private lateinit var tabTools: ScrollView
     private lateinit var tabFiles: LinearLayout
     private lateinit var tabMore: ScrollView
     private lateinit var composerBar: LinearLayout
@@ -58,12 +58,12 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private lateinit var spinnerLang: Spinner
     private lateinit var spinnerVoice: Spinner
     private lateinit var spinnerTheme: Spinner
-    private lateinit var navHomeText: TextView
-    private lateinit var navChatText: TextView
-    private lateinit var navToolsText: TextView
-    private lateinit var navFilesText: TextView
-    private lateinit var navMoreText: TextView
+    private lateinit var navHome: TextView
+    private lateinit var navChat: TextView
+    private lateinit var navFiles: TextView
+    private lateinit var navMore: TextView
     private lateinit var swFloatingAlya: Switch
+    private lateinit var swAutoNextCmd: Switch
     private lateinit var swVoiceMod: Switch
 
     private lateinit var tts: TextToSpeech
@@ -74,6 +74,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var customPitch: Float = 1.15f
     private var speechRecognizer: SpeechRecognizer? = null
     private var currentFileDir: File = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+    private val commandQueue = ArrayDeque<Pair<String, String?>>()
+    private var isProcessingQueue = false
 
     private val languages = listOf("hi-IN", "en-IN", "en-US", "de-DE", "ja-JP", "es-ES", "fr-FR", "ar-SA", "ko-KR", "ru-RU", "pt-BR", "it-IT")
     private val personas = listOf("Female Voice", "Male Voice")
@@ -84,7 +86,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             val baos = ByteArrayOutputStream()
             bmp.compress(Bitmap.CompressFormat.JPEG, 80, baos)
             val b64 = Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP)
-            sendMessage("Look at me through the camera. Tell me who or what you see and talk to me warmly!", b64)
+            sendMessage("Look through camera. Read any bill/medicine/text in simple Hindi and warn if anything looks suspicious!", b64)
         }
     }
 
@@ -101,7 +103,6 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         scrollChat = findViewById(R.id.scrollChat)
         tabHome = findViewById(R.id.tabHome)
         tabChat = findViewById(R.id.tabChat)
-        tabTools = findViewById(R.id.tabTools)
         tabFiles = findViewById(R.id.tabFiles)
         tabMore = findViewById(R.id.tabMore)
         composerBar = findViewById(R.id.composerBar)
@@ -110,12 +111,12 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         spinnerLang = findViewById(R.id.spinnerLang)
         spinnerVoice = findViewById(R.id.spinnerVoice)
         spinnerTheme = findViewById(R.id.spinnerTheme)
-        navHomeText = findViewById(R.id.navHomeText)
-        navChatText = findViewById(R.id.navChatText)
-        navToolsText = findViewById(R.id.navToolsText)
-        navFilesText = findViewById(R.id.navFilesText)
-        navMoreText = findViewById(R.id.navMoreText)
+        navHome = findViewById(R.id.navHome)
+        navChat = findViewById(R.id.navChat)
+        navFiles = findViewById(R.id.navFiles)
+        navMore = findViewById(R.id.navMore)
         swFloatingAlya = findViewById(R.id.swFloatingAlya)
+        swAutoNextCmd = findViewById(R.id.swAutoNextCmd)
         swVoiceMod = findViewById(R.id.swVoiceMod)
 
         spinnerLang.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, languages)
@@ -134,12 +135,11 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         executor = PhoneActionExecutor(this)
         gemini = GeminiClient(this, executor)
 
-        addChatBubble("ALYA AI v11.0 ready! I can type visibly, play YouTube songs, scroll up/down, create & download images, and float over any app!", isUser = false)
+        addChatBubble("ALYA AI v13 Classic Pro ready! Classic look + Insta Auto-Post, Command Queue, YouTube Auto-Play, Image Download, Scroll & Floating Alya.", isUser = false)
         requestRuntimePermissions()
         refreshHudStatus()
         switchTab(0)
 
-        // Sliders & Personality Pills in AI Brain
         val tvCreat = findViewById<TextView>(R.id.tvCreativityLabel)
         findViewById<SeekBar>(R.id.seekCreativity).setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
@@ -160,99 +160,43 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             override fun onStopTrackingTouch(sb: SeekBar?) {}
         })
 
-        val pAna = findViewById<TextView>(R.id.pAnalytical)
-        val pWarm = findViewById<TextView>(R.id.pWarm)
-        val pPlay = findViewById<TextView>(R.id.pPlayful)
-        val pCute = findViewById<TextView>(R.id.pCute)
-        fun selectPersonality(active: TextView, mode: String) {
-            listOf(pAna, pWarm, pPlay, pCute).forEach {
-                it.setBackgroundResource(if (it == active) R.drawable.pill_active_bg else R.drawable.pill_outline_bg)
-                it.setTextColor(Color.parseColor(if (it == active) "#4FE3FF" else "#E2E8F0"))
-            }
-            gemini.personalityMode = mode
-        }
-        pAna.setOnClickListener { selectPersonality(pAna, "Analytical") }
-        pWarm.setOnClickListener { selectPersonality(pWarm, "Warm") }
-        pPlay.setOnClickListener { selectPersonality(pPlay, "Playful") }
-        pCute.setOnClickListener { selectPersonality(pCute, "Cute & Caring") }
-
         swFloatingAlya.setOnCheckedChangeListener { _, isChecked -> toggleFloatingAlya(isChecked) }
-        findViewById<View>(R.id.btnHomeFloating).setOnClickListener {
-            swFloatingAlya.isChecked = !swFloatingAlya.isChecked
-        }
+        findViewById<View>(R.id.btnHomeFloating).setOnClickListener { swFloatingAlya.isChecked = !swFloatingAlya.isChecked }
 
-        // 5-Tab Navigation
-        findViewById<View>(R.id.navHome).setOnClickListener { switchTab(0) }
-        findViewById<View>(R.id.navChat).setOnClickListener { switchTab(1) }
-        findViewById<View>(R.id.navTools).setOnClickListener { switchTab(2) }
-        findViewById<View>(R.id.navMore).setOnClickListener { switchTab(3) }
-        findViewById<View>(R.id.navFiles).setOnClickListener { switchTab(4) }
+        // Bottom Nav + Top Buttons
+        navHome.setOnClickListener { switchTab(0) }
+        navChat.setOnClickListener { switchTab(1) }
+        navFiles.setOnClickListener { switchTab(2) }
+        navMore.setOnClickListener { switchTab(3) }
         findViewById<View>(R.id.btnTopSettings).setOnClickListener { switchTab(3) }
+        findViewById<View>(R.id.btnTopMenu).setOnClickListener { switchTab(2) }
         findViewById<View>(R.id.cardHomeReply).setOnClickListener { switchTab(1) }
 
-        // Home & Composer Actions
+        // Classic Home Buttons
         findViewById<View>(R.id.btnHomeVoice).setOnClickListener { startSingleListen() }
         findViewById<View>(R.id.btnMic).setOnClickListener { startSingleListen() }
         findViewById<View>(R.id.btnHomeCamera).setOnClickListener { launchCameraVision() }
-        findViewById<View>(R.id.btnAttachCamera).setOnClickListener { launchCameraVision() }
-        findViewById<View>(R.id.btnHomeFiles).setOnClickListener { switchTab(4) }
         findViewById<View>(R.id.btnTopStopVoice).setOnClickListener { tts.stop(); speechRecognizer?.cancel(); refreshHudStatus() }
 
-        // Chat Quick Chips
-        findViewById<View>(R.id.chipQuickImage).setOnClickListener {
-            showQuickInputDialog("Generate & Download Image", "Describe image (e.g. cute anime girl in rain)...") { p -> sendMessage("Generate and download an image of: $p") }
-        }
-        findViewById<View>(R.id.chipQuickMusic).setOnClickListener {
-            showQuickInputDialog("Play Song on YouTube", "Song name...") { q -> sendMessage("Play $q song on YouTube") }
-        }
-        findViewById<View>(R.id.chipQuickGemini).setOnClickListener {
-            showQuickInputDialog("Ask Gemini App (Type & Send)", "Prompt to type visibly in Gemini...") { p -> executor.openOtherAi("Gemini", p) }
-        }
+        findViewById<View>(R.id.cardCodeTermux).setOnClickListener { showCodeStudioDialog() }
+        findViewById<View>(R.id.cardMultiAi).setOnClickListener { showMultiAiOrImageDialog() }
+        findViewById<View>(R.id.cardWeather).setOnClickListener { sendMessage("Tell me the current live weather in my city") }
+        findViewById<View>(R.id.cardInstaPost).setOnClickListener { showInstaAndScreenDialog() }
 
-        findViewById<View>(R.id.btnChatReplay).setOnClickListener {
-            if (lastReply.isNotBlank()) speak(lastReply, spinnerLang.selectedItem.toString(), spinnerVoice.selectedItem.toString())
-        }
-        findViewById<View>(R.id.btnChatCopyCode).setOnClickListener {
-            if (lastCodeBlock.isBlank()) Toast.makeText(this, "No code generated yet", Toast.LENGTH_SHORT).show()
-            else {
-                (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Alya Code", lastCodeBlock))
-                Toast.makeText(this, "Code copied!", Toast.LENGTH_SHORT).show()
-            }
-        }
-        findViewById<View>(R.id.btnChatCopyCode).setOnLongClickListener {
-            if (lastCodeBlock.contains("<html", true) || lastCodeBlock.contains("<body", true)) {
-                val wv = WebView(this).apply { settings.javaScriptEnabled = true; loadDataWithBaseURL(null, lastCodeBlock, "text/html", "utf-8", null) }
-                AlertDialog.Builder(this).setTitle("Alya Live Mini-App").setView(wv).setPositiveButton("Close", null).show()
-            } else Toast.makeText(this, "Generate HTML app to run live", Toast.LENGTH_SHORT).show()
-            true
-        }
+        // Horizontal Strip
+        findViewById<View>(R.id.quickTorch).setOnClickListener { val next = !executor.torchOn; executor.toggleFlashlight(next); Toast.makeText(this, "Torch ${if (next) "ON" else "OFF"}", Toast.LENGTH_SHORT).show() }
+        findViewById<View>(R.id.quickCopyCode).setOnClickListener { copyOrRunCode(longPress = false) }
+        findViewById<View>(R.id.quickCopyCode).setOnLongClickListener { copyOrRunCode(longPress = true); true }
+        findViewById<View>(R.id.quickHisab).setOnClickListener { showQuickInputDialog("Voice Hisab", "e.g. Today 150 rupees petrol") { e -> sendMessage("Save this expense to memory and tell total: $e") } }
+        findViewById<View>(R.id.quickYouTube).setOnClickListener { showQuickInputDialog("Play Song on YouTube", "Song name...") { q -> sendMessage("Play $q song on YouTube") } }
+        findViewById<View>(R.id.quickStatus).setOnClickListener { sendMessage("Check my full phone status and battery") }
 
-        // Tools Screen
-        findViewById<View>(R.id.toolCoding).setOnClickListener { showCodeStudioDialog() }
-        findViewById<View>(R.id.toolImageGen).setOnClickListener {
-            showQuickInputDialog("Image Studio", "Describe image to generate & download...") { p -> sendMessage("Generate and download an image of: $p") }
-        }
-        findViewById<View>(R.id.toolWebSearch).setOnClickListener {
-            showQuickInputDialog("YouTube / Web Search", "Song or search query...") { q -> sendMessage("Play or search: $q") }
-        }
-        findViewById<View>(R.id.toolTranslator).setOnClickListener { showQuickInputDialog("Translator", "Text & target language...") { txt -> sendMessage("Translate clearly: $txt") } }
+        // Chat Actions
+        findViewById<View>(R.id.btnChatReplay).setOnClickListener { if (lastReply.isNotBlank()) speak(lastReply, spinnerLang.selectedItem.toString(), spinnerVoice.selectedItem.toString()) }
+        findViewById<View>(R.id.btnChatCopyCode).setOnClickListener { copyOrRunCode(longPress = false) }
+        findViewById<View>(R.id.btnChatCopyCode).setOnLongClickListener { copyOrRunCode(longPress = true); true }
 
-        findViewById<View>(R.id.toolKnowledge).setOnClickListener { showMemoryDialog() }
-        findViewById<View>(R.id.toolPhoneControls).setOnClickListener { showPhoneControlsDialog() }
-        
-        findViewById<View>(R.id.toolPhotoEdit).setOnClickListener {
-            showQuickInputDialog("Photo & Video Studio", "e.g. Trim video or apply warm filter...") { task ->
-                sendMessage("Help me edit photo/video or give exact Termux ffmpeg command for: $task")
-            }
-        }
-        findViewById<View>(R.id.toolHisab).setOnClickListener {
-            showQuickInputDialog("Voice Hisab (Expense)", "e.g. Today 150 rupees petrol") { exp ->
-                sendMessage("Save this expense to memory and tell my total: $exp")
-            }
-        }
-        findViewById<View>(R.id.toolWeather).setOnClickListener { sendMessage("Tell me the current live weather in my city") }
-
-        // Files Screen
+        // Files
         val catAll = findViewById<TextView>(R.id.fileCatAll)
         val catImg = findViewById<TextView>(R.id.fileCatImg)
         val catDoc = findViewById<TextView>(R.id.fileCatDoc)
@@ -262,29 +206,26 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 it.setBackgroundResource(if (it == active) R.drawable.pill_active_bg else R.drawable.pill_outline_bg)
                 it.setTextColor(Color.parseColor(if (it == active) "#4FE3FF" else "#E2E8F0"))
             }
-            currentFileDir = dir
-            refreshFilesList()
+            currentFileDir = dir; refreshFilesList()
         }
         catAll.setOnClickListener { selectFileCat(catAll, Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)) }
         catImg.setOnClickListener { selectFileCat(catImg, File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "ALYA_AI")) }
         catDoc.setOnClickListener { selectFileCat(catDoc, Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS)) }
         catAudio.setOnClickListener { selectFileCat(catAudio, Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC)) }
-
         etFileSearch.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { refreshFilesList() }
             override fun afterTextChanged(s: Editable?) {}
         })
 
-        // AI Brain / Settings Actions
+        // Settings
         findViewById<View>(R.id.btnSettingsApiKey).setOnClickListener { showApiKeyDialog() }
         findViewById<View>(R.id.btnAccessibility).setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         findViewById<View>(R.id.btnEnableKeyboard).setOnClickListener { startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) }
         findViewById<View>(R.id.btnSettingsMemory).setOnClickListener { showMemoryDialog() }
         findViewById<View>(R.id.btnAboutAlya).setOnClickListener {
-            AlertDialog.Builder(this)
-                .setTitle("About ALYA AI v11.0")
-                .setMessage("Final Showcase Edition\nFeatures: Floating Animated Alya, Visible Typing + Send, YouTube Auto-Play, Scroll Up/Down, Auto-Download AI Images, 7 Emotions, Alya Keyboard, Termux Bridge.")
+            AlertDialog.Builder(this).setTitle("About ALYA AI v13.0 Classic Pro")
+                .setMessage("Classic UI + Instagram Auto-Post/Story, Command Queue, Auto-Next Listen, Visible Typing, YouTube Auto-Play, Image Download, Scroll Up/Down, Floating Alya.")
                 .setPositiveButton("OK", null).show()
         }
 
@@ -293,20 +234,54 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             if (text.isNotEmpty()) { etPrompt.setText(""); sendMessage(text) }
         }
 
-        intent.getStringExtra("READ_SCREEN_TEXT")?.let { scr ->
-            if (scr.isNotBlank()) sendMessage("Read this screen text clearly in simple Hindi and tell me who said what: $scr")
-        }
-        if (intent.getBooleanExtra("START_VOICE", false)) {
-            startSingleListen()
-        }
+        handleExtraIntent(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        intent.getStringExtra("READ_SCREEN_TEXT")?.let { scr ->
-            if (scr.isNotBlank()) sendMessage("Read this screen text clearly in simple Hindi and tell me who said what: $scr")
+        handleExtraIntent(intent)
+    }
+
+    private fun handleExtraIntent(i: Intent?) {
+        i?.getStringExtra("READ_SCREEN_TEXT")?.let { scr ->
+            if (scr.isNotBlank()) sendMessage("Read this screen text clearly in simple Hindi and warn if any scam/fraud link is present: $scr")
         }
-        if (intent.getBooleanExtra("START_VOICE", false)) startSingleListen()
+        if (i?.getBooleanExtra("START_VOICE", false) == true) startSingleListen()
+    }
+
+    private fun copyOrRunCode(longPress: Boolean) {
+        if (lastCodeBlock.isBlank()) { Toast.makeText(this, "No code generated yet", Toast.LENGTH_SHORT).show(); return }
+        if (longPress && (lastCodeBlock.contains("<html", true) || lastCodeBlock.contains("<body", true))) {
+            val wv = WebView(this).apply { settings.javaScriptEnabled = true; loadDataWithBaseURL(null, lastCodeBlock, "text/html", "utf-8", null) }
+            AlertDialog.Builder(this).setTitle("Alya Live Mini-App").setView(wv).setPositiveButton("Close", null).show()
+        } else {
+            (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Alya Code", lastCodeBlock))
+            Toast.makeText(this, "Code copied! (Long-press for HTML app)", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun showInstaAndScreenDialog() {
+        val opts = arrayOf("Post on Instagram (English Caption)", "Instagram Story (English)", "Scroll Down", "Scroll Up", "Read Current Screen in Hindi")
+        AlertDialog.Builder(this).setTitle("Instagram & Screen Control").setItems(opts) { _, which ->
+            when (which) {
+                0 -> showQuickInputDialog("Instagram Post", "Topic in Hindi/English...") { t -> sendMessage("Write an attractive English caption with hashtags and post it on Instagram: $t") }
+                1 -> showQuickInputDialog("Instagram Story", "Story topic...") { t -> sendMessage("Write a short English caption and open Instagram Story: $t") }
+                2 -> executor.screenAction("scroll_down")
+                3 -> executor.screenAction("scroll_up")
+                4 -> sendMessage("Read my current screen in simple Hindi")
+            }
+        }.show()
+    }
+
+    private fun showMultiAiOrImageDialog() {
+        val opts = arrayOf("Generate & Download AI Image", "Ask Gemini App (Type & Send)", "Ask ChatGPT App (Type & Send)")
+        AlertDialog.Builder(this).setTitle("Image & Multi-AI").setItems(opts) { _, which ->
+            when (which) {
+                0 -> showQuickInputDialog("Generate Image", "Describe image...") { p -> sendMessage("Generate and download an image of: $p") }
+                1 -> showQuickInputDialog("Ask Gemini", "Prompt to type visibly...") { p -> executor.openOtherAi("Gemini", p) }
+                2 -> showQuickInputDialog("Ask ChatGPT", "Prompt to type visibly...") { p -> executor.openOtherAi("ChatGPT", p) }
+            }
+        }.show()
     }
 
     private fun toggleFloatingAlya(enable: Boolean) {
@@ -318,62 +293,33 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 return
             }
             startService(Intent(this, FloatingAlyaService::class.java))
-            Toast.makeText(this, "Floating Alya ON", Toast.LENGTH_SHORT).show()
-        } else {
-            stopService(Intent(this, FloatingAlyaService::class.java))
-        }
+        } else stopService(Intent(this, FloatingAlyaService::class.java))
     }
 
     private fun addChatBubble(message: String, isUser: Boolean, imagePath: String? = null) {
         val row = LinearLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = 10; bottomMargin = 6 }
-            orientation = LinearLayout.HORIZONTAL
-            gravity = if (isUser) Gravity.END else Gravity.START
+            orientation = LinearLayout.HORIZONTAL; gravity = if (isUser) Gravity.END else Gravity.START
         }
-
         if (!isUser) {
             val avatar = ImageView(this).apply {
                 layoutParams = LinearLayout.LayoutParams(68, 68).apply { rightMargin = 14 }
-                setImageResource(R.drawable.alya_avatar)
-                setBackgroundResource(R.drawable.avatar_ring_bg)
-                setPadding(4, 4, 4, 4)
-                scaleType = ImageView.ScaleType.CENTER_CROP
+                setImageResource(R.drawable.alya_avatar); setBackgroundResource(R.drawable.avatar_ring_bg); setPadding(4, 4, 4, 4); scaleType = ImageView.ScaleType.CENTER_CROP
             }
             row.addView(avatar)
         }
-
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                if (isUser) leftMargin = 80 else rightMargin = 40
-            }
-            setBackgroundResource(if (isUser) R.drawable.bubble_user_bg else R.drawable.bubble_alya_bg)
-            setPadding(24, 16, 24, 16)
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { if (isUser) leftMargin = 80 else rightMargin = 40 }
+            setBackgroundResource(if (isUser) R.drawable.bubble_user_bg else R.drawable.bubble_alya_bg); setPadding(24, 16, 24, 16)
         }
-
         if (!imagePath.isNullOrBlank() && File(imagePath).exists()) {
-            val bmp = BitmapFactory.decodeFile(imagePath)
-            if (bmp != null) {
-                val imgView = ImageView(this).apply {
-                    layoutParams = LinearLayout.LayoutParams(520, 520).apply { bottomMargin = 12 }
-                    scaleType = ImageView.ScaleType.CENTER_CROP
-                    setImageBitmap(bmp)
-                }
-                col.addView(imgView)
+            BitmapFactory.decodeFile(imagePath)?.let { bmp ->
+                col.addView(ImageView(this).apply { layoutParams = LinearLayout.LayoutParams(520, 520).apply { bottomMargin = 12 }; scaleType = ImageView.ScaleType.CENTER_CROP; setImageBitmap(bmp) })
             }
         }
-
-        val bubble = TextView(this).apply {
-            text = message
-            setTextColor(Color.parseColor("#F8FAFC"))
-            textSize = 14f
-            setLineSpacing(6f, 1f)
-            setTextIsSelectable(true)
-        }
-        col.addView(bubble)
-        row.addView(col)
-        chatContainer.addView(row)
-        scrollChat.post { scrollChat.fullScroll(ScrollView.FOCUS_DOWN) }
+        col.addView(TextView(this).apply { text = message; setTextColor(Color.parseColor("#F8FAFC")); textSize = 14f; setLineSpacing(6f, 1f); setTextIsSelectable(true) })
+        row.addView(col); chatContainer.addView(row); scrollChat.post { scrollChat.fullScroll(ScrollView.FOCUS_DOWN) }
     }
 
     private fun launchCameraVision() {
@@ -384,21 +330,17 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private fun switchTab(idx: Int) {
         tabHome.visibility = if (idx == 0) View.VISIBLE else View.GONE
         tabChat.visibility = if (idx == 1) View.VISIBLE else View.GONE
-        tabTools.visibility = if (idx == 2) View.VISIBLE else View.GONE
+        tabFiles.visibility = if (idx == 2) View.VISIBLE else View.GONE
         tabMore.visibility = if (idx == 3) View.VISIBLE else View.GONE
-        tabFiles.visibility = if (idx == 4) View.VISIBLE else View.GONE
         composerBar.visibility = if (idx == 0 || idx == 1) View.VISIBLE else View.GONE
 
-        val active = Color.parseColor("#4FE3FF")
-        val inactive = Color.parseColor("#94A3B8")
-        navHomeText.setTextColor(if (idx == 0) active else inactive)
-        navChatText.setTextColor(if (idx == 1) active else inactive)
-        navToolsText.setTextColor(if (idx == 2) active else inactive)
-        navMoreText.setTextColor(if (idx == 3) active else inactive)
-        navFilesText.setTextColor(if (idx == 4) active else inactive)
-
-        if (idx == 4) refreshFilesList()
-        if (idx == 3) tvAiBrainInfo.text = "Model: Gemini 3.5 Flash-Lite\nMemory: ${gemini.getHistoryCount()} turns (Unlimited)\nMood: ${gemini.currentMood} (${gemini.personalityMode})\nAccessibility: ${if (JarvisAccessibilityService.instance != null) "ON" else "OFF"}"
+        val active = Color.parseColor("#4FE3FF"); val inactive = Color.parseColor("#94A3B8")
+        navHome.setTextColor(if (idx == 0) active else inactive)
+        navChat.setTextColor(if (idx == 1) active else inactive)
+        navFiles.setTextColor(if (idx == 2) active else inactive)
+        navMore.setTextColor(if (idx == 3) active else inactive)
+        if (idx == 2) refreshFilesList()
+        if (idx == 3) tvAiBrainInfo.text = "Model: Gemini 3.5 Flash-Lite\nMemory: ${gemini.getHistoryCount()} turns (Unlimited)\nMood: ${gemini.currentMood}\nQueue: ${commandQueue.size} pending"
     }
 
     private fun refreshFilesList() {
@@ -468,20 +410,6 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             .setNegativeButton("Cancel", null).show()
     }
 
-    private fun showPhoneControlsDialog() {
-        val opts = arrayOf("Scroll Down", "Scroll Up", "Toggle Torch", "Read Screen", "Flipkart Search", "Device Status")
-        AlertDialog.Builder(this).setTitle("Phone Controls").setItems(opts) { _, which ->
-            when (which) {
-                0 -> executor.screenAction("scroll_down")
-                1 -> executor.screenAction("scroll_up")
-                2 -> { val next = !executor.torchOn; executor.toggleFlashlight(next) }
-                3 -> sendMessage("Read my current screen")
-                4 -> showQuickInputDialog("Flipkart Search", "Product name...") { item -> executor.shopSearch("flipkart", item) }
-                5 -> sendMessage("Check my full phone status and battery")
-            }
-        }.show()
-    }
-
     private fun showApiKeyDialog() {
         val prefs = getSharedPreferences("jarvis_prefs", MODE_PRIVATE)
         val input = EditText(this).apply { hint = "Paste Gemini API Key"; setText(prefs.getString("api_key", "")) }
@@ -492,9 +420,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private fun showMemoryDialog() {
         val msg = "Saved Facts:\n${executor.getMemorySummary()}\n\nRecent Chat (${gemini.getHistoryCount()} total):\n${gemini.getFormattedHistory()}"
-        AlertDialog.Builder(this).setTitle("Unlimited Memory & Knowledge").setMessage(msg)
-            .setPositiveButton("OK", null)
-            .setNeutralButton("Clear All") { _, _ -> gemini.clearHistory(); executor.clearMemories() }.show()
+        AlertDialog.Builder(this).setTitle("Unlimited Memory").setMessage(msg)
+            .setPositiveButton("OK", null).setNeutralButton("Clear All") { _, _ -> gemini.clearHistory(); executor.clearMemories() }.show()
     }
 
     private fun showCodeStudioDialog() {
@@ -503,7 +430,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         val langSpinner = Spinner(this).apply { adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, langs) }
         val taskInput = EditText(this).apply { hint = "What code or Termux command?" }
         layout.addView(langSpinner); layout.addView(taskInput)
-        AlertDialog.Builder(this).setTitle("Code Helper & Termux").setView(layout)
+        AlertDialog.Builder(this).setTitle("Code & Termux").setView(layout)
             .setPositiveButton("Generate Code") { _, _ -> sendMessage("Write complete working ${langSpinner.selectedItem} code for: ${taskInput.text.toString().trim().ifEmpty { "example app" }}") }
             .setNeutralButton("Run in Termux") { _, _ -> executor.runTermuxCommand(taskInput.text.toString().trim().ifEmpty { "cd ~/jarvis_android_app && git status" }) }
             .setNegativeButton("Cancel", null).show()
@@ -511,7 +438,15 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private fun sendMessage(text: String, imageBase64: String? = null) {
         addChatBubble(text, isUser = true)
-        switchTab(1)
+        commandQueue.addLast(Pair(text, imageBase64))
+        if (!isProcessingQueue) processNextInQueue()
+        else Toast.makeText(this, "Added to Command Queue (${commandQueue.size})", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun processNextInQueue() {
+        val next = commandQueue.pollFirst() ?: run { isProcessingQueue = false; return }
+        isProcessingQueue = true
+        val (text, imageBase64) = next
         val apiKey = getSharedPreferences("jarvis_prefs", MODE_PRIVATE).getString("api_key", "") ?: ""
         val lang = spinnerLang.selectedItem.toString()
         val persona = spinnerVoice.selectedItem.toString()
@@ -527,6 +462,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             tvHomePreview.text = "Alya: $displayReply"
             refreshHudStatus()
             speak(reply, lang, persona)
+            if (commandQueue.isNotEmpty()) processNextInQueue()
+            else isProcessingQueue = false
         }
     }
 
@@ -548,16 +485,21 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 "CUTE", "CARING" -> { tts.setPitch(basePitch + 0.05f); tts.setSpeechRate(0.95f) }
                 else -> { tts.setPitch(basePitch); tts.setSpeechRate(0.96f) }
             }
-        } else {
-            tts.setPitch(basePitch); tts.setSpeechRate(0.98f)
-        }
+        } else { tts.setPitch(basePitch); tts.setSpeechRate(0.98f) }
         tts.speak(spokenOnly.take(600), TextToSpeech.QUEUE_FLUSH, null, "alya_utt")
     }
 
     override fun onInit(status: Int) {
         tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) { runOnUiThread { tvHudStatus.text = "SPEAKING... • MOOD: ${gemini.currentMood}" } }
-            override fun onDone(utteranceId: String?) { runOnUiThread { refreshHudStatus() } }
+            override fun onDone(utteranceId: String?) {
+                runOnUiThread {
+                    refreshHudStatus()
+                    if (swAutoNextCmd.isChecked && commandQueue.isEmpty() && !isProcessingQueue) {
+                        startSingleListen()
+                    }
+                }
+            }
             override fun onError(utteranceId: String?) { runOnUiThread { refreshHudStatus() } }
         })
     }
