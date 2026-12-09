@@ -370,8 +370,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             setPadding(48, 28, 48, 12)
         }
         val info = TextView(this).apply {
-            text = "1. नीचे 'Get Free API Key' से Google AI Studio पर जाएँ और Key बनाएँ।
-2. Key यहाँ पेस्ट करें और Test Connection से चेक करें।"
+            text = "1. नीचे 'Get Free API Key' से Google AI Studio पर जाएँ और Key बनाएँ।\n2. Key यहाँ पेस्ट करें और Test Connection से चेक करें।"
             textSize = 13f
         }
         val etKey = EditText(this).apply {
@@ -440,9 +439,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private fun showMemoryDialog() {
         val turns = db.getRecentTurns(20)
         val preview = if (turns.isEmpty()) "अभी कोई मेमोरी सेव नहीं है।"
-        else turns.joinToString("
-
-") { "${if (it.role == "user") "Santosh" else "ALYA"}: ${it.text}" }
+        else turns.joinToString("\n\n") { "${if (it.role == "user") "Santosh" else "ALYA"}: ${it.text}" }
 
         AlertDialog.Builder(this)
             .setTitle("AI Memory Vault (${db.getTotalCount()} Total)")

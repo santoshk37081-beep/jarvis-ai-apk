@@ -64,18 +64,15 @@ class GeminiClient(private val db: AlyaDatabase) {
 
         val memoryBlock = StringBuilder()
         if (relevant.isNotEmpty()) {
-            memoryBlock.append("Relevant past memories with Santosh:
-")
-            relevant.forEach { memoryBlock.append("- ${it.role}: ${it.text}
-") }
+            memoryBlock.append("Relevant past memories with Santosh:\n")
+            relevant.forEach { memoryBlock.append("- ${it.role}: ${it.text}\n") }
         }
 
         val systemPrompt = "You are ALYA, Santosh's personal, deeply expressive, loyal, futuristic holographic AI companion. " +
             "You belong exclusively to Santosh and always talk to him warmly and personally by name when natural. " +
             "Respond in natural Hindi / Hinglish (matching Santosh's language), keeping answers warm, emotionally expressive, clear, and concise (no raw markdown asterisks like **). " +
             "Always start your response with exactly one mood tag from: " +
-            "[MOOD:HAPPY], [MOOD:CARING], [MOOD:PLAYFUL], [MOOD:EXCITED], [MOOD:SHY], [MOOD:PROTECTIVE], [MOOD:ANGRY], [MOOD:HURT].
-" +
+            "[MOOD:HAPPY], [MOOD:CARING], [MOOD:PLAYFUL], [MOOD:EXCITED], [MOOD:SHY], [MOOD:PROTECTIVE], [MOOD:ANGRY], [MOOD:HURT].\n" +
             memoryBlock.toString()
 
         val contents = JSONArray()
