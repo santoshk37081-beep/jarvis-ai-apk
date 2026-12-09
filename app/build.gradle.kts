@@ -11,23 +11,19 @@ android {
         applicationId = "com.santosh.jarvis"
         minSdk = 26
         targetSdk = 34
-        versionCode = 9
-        versionName = "8.1-Keyboard-NoInterrupt"
+        versionCode = 10
+        versionName = "9.0-Anime"
     }
 
     buildTypes {
-        release {
-            isMinifyEnabled = false
-        }
+        release { isMinifyEnabled = false }
     }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "17"
-    }
+    kotlinOptions { jvmTarget = "17" }
 }
 
 dependencies {

@@ -10,11 +10,7 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 
 class JarvisAccessibilityService : AccessibilityService() {
-
-    companion object {
-        var instance: JarvisAccessibilityService? = null
-    }
-
+    companion object { var instance: JarvisAccessibilityService? = null }
     override fun onServiceConnected() { super.onServiceConnected(); instance = this }
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
     override fun onInterrupt() {}
@@ -28,19 +24,14 @@ class JarvisAccessibilityService : AccessibilityService() {
     private fun allRoots(): List<AccessibilityNodeInfo> {
         val list = mutableListOf<AccessibilityNodeInfo>()
         rootInActiveWindow?.let { list.add(it) }
-        try {
-            for (w in windows) w.root?.let { if (!list.contains(it)) list.add(it) }
-        } catch (_: Exception) {}
+        try { for (w in windows) w.root?.let { if (!list.contains(it)) list.add(it) } } catch (_: Exception) {}
         return list
     }
 
     fun clickByText(targetText: String): Boolean {
         val target = targetText.trim().lowercase()
         for (root in allRoots()) {
-            val nodes = root.findAccessibilityNodeInfosByText(targetText)
-            for (node in nodes) {
-                if (clickNodeOrParent(node)) return true
-            }
+            for (node in root.findAccessibilityNodeInfosByText(targetText)) if (clickNodeOrParent(node)) return true
             val descMatch = findByTextOrDesc(root, target)
             if (descMatch != null && clickNodeOrParent(descMatch)) return true
         }
@@ -51,13 +42,8 @@ class JarvisAccessibilityService : AccessibilityService() {
         if (node == null) return null
         val t = node.text?.toString()?.lowercase() ?: ""
         val d = node.contentDescription?.toString()?.lowercase() ?: ""
-        if (t == target || d == target || t.contains(target) || d.contains(target)) {
-            if (node.isClickable || node.parent?.isClickable == true) return node
-        }
-        for (i in 0 until node.childCount) {
-            val found = findByTextOrDesc(node.getChild(i), target)
-            if (found != null) return found
-        }
+        if ((t == target || d == target || t.contains(target) || d.contains(target)) && (node.isClickable || node.parent?.isClickable == true)) return node
+        for (i in 0 until node.childCount) findByTextOrDesc(node.getChild(i), target)?.let { return it }
         return null
     }
 
@@ -67,11 +53,8 @@ class JarvisAccessibilityService : AccessibilityService() {
             if (editable != null) {
                 editable.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
                 editable.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-                val args = Bundle().apply {
-                    putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
-                }
+                val args = Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text) }
                 if (editable.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)) return true
-                // Fallback: Clipboard Paste
                 try {
                     val cb = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                     cb.setPrimaryClip(ClipData.newPlainText("Alya Input", text))
@@ -85,15 +68,11 @@ class JarvisAccessibilityService : AccessibilityService() {
     fun typeAndSend(text: String): Boolean {
         if (!typeText(text)) return false
         try { Thread.sleep(150) } catch (_: Exception) {}
-        for (label in listOf("send", "भेजें", "post", "search")) {
-            if (clickByText(label)) return true
-        }
+        for (label in listOf("send", "भेजें", "post", "search")) if (clickByText(label)) return true
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             for (root in allRoots()) {
                 val editable = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: findFirstEditable(root)
-                if (editable != null && editable.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)) {
-                    return true
-                }
+                if (editable != null && editable.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)) return true
             }
         }
         return false
@@ -120,19 +99,14 @@ class JarvisAccessibilityService : AccessibilityService() {
     private fun findFirstEditable(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
         if (node == null) return null
         if (node.isEditable) return node
-        for (i in 0 until node.childCount) {
-            val found = findFirstEditable(node.getChild(i))
-            if (found != null) return found
-        }
+        for (i in 0 until node.childCount) findFirstEditable(node.getChild(i))?.let { return it }
         return null
     }
 
     private fun scrollNode(node: AccessibilityNodeInfo?, action: Int): Boolean {
         if (node == null) return false
         if (node.isScrollable && node.performAction(action)) return true
-        for (i in 0 until node.childCount) {
-            if (scrollNode(node.getChild(i), action)) return true
-        }
+        for (i in 0 until node.childCount) if (scrollNode(node.getChild(i), action)) return true
         return false
     }
 

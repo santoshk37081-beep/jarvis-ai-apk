@@ -38,8 +38,7 @@ class PhoneActionExecutor(private val context: Context) {
         val ts = SimpleDateFormat("dd MMM hh:mm a", Locale.getDefault()).format(Date())
         arr.put("$ts - $entry")
         val trimmed = JSONArray()
-        val start = maxOf(0, arr.length() - 300)
-        for (i in start until arr.length()) trimmed.put(arr.getString(i))
+        for (i in maxOf(0, arr.length() - 300) until arr.length()) trimmed.put(arr.getString(i))
         prefs.edit().putString("activity_log", trimmed.toString()).apply()
     }
 
@@ -47,8 +46,7 @@ class PhoneActionExecutor(private val context: Context) {
         val arr = JSONArray(prefs.getString("activity_log", "[]") ?: "[]")
         if (arr.length() == 0) return "No activity logged yet."
         val sb = StringBuilder()
-        val start = maxOf(0, arr.length() - 25)
-        for (i in arr.length() - 1 downTo start) sb.append(arr.getString(i)).append("\n")
+        for (i in arr.length() - 1 downTo maxOf(0, arr.length() - 25)) sb.append(arr.getString(i)).append("\n")
         return sb.toString().trim()
     }
 
@@ -79,12 +77,9 @@ class PhoneActionExecutor(private val context: Context) {
             logActivity("Termux command sent")
             JSONObject().put("status", "sent_to_termux").put("command_copied", true)
         } catch (_: Exception) {
-            val launch = context.packageManager.getLaunchIntentForPackage("com.termux")
-            if (launch != null) {
-                launch.flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                context.startActivity(launch)
+            context.packageManager.getLaunchIntentForPackage("com.termux")?.let {
+                it.flags = Intent.FLAG_ACTIVITY_NEW_TASK; context.startActivity(it)
             }
-            logActivity("Opened Termux (command copied)")
             JSONObject().put("status", "opened_termux_copied").put("command", command)
         }
     }
@@ -94,14 +89,11 @@ class PhoneActionExecutor(private val context: Context) {
             val cleanCity = city.ifBlank { "Lucknow" }
             val req = Request.Builder().url("https://wttr.in/" + Uri.encode(cleanCity) + "?format=j1").build()
             http.newCall(req).execute().use { resp ->
-                val root = JSONObject(resp.body?.string() ?: "{}")
-                val cur = root.getJSONArray("current_condition").getJSONObject(0)
+                val cur = JSONObject(resp.body?.string() ?: "{}").getJSONArray("current_condition").getJSONObject(0)
                 val tempC = cur.optString("temp_C")
-                val feelsC = cur.optString("FeelsLikeC")
-                val hum = cur.optString("humidity")
-                val desc = cur.getJSONArray("weatherDesc").getJSONObject(0).optString("value")
                 logActivity("Weather: $cleanCity ($tempC°C)")
-                JSONObject().put("city", cleanCity).put("temp_c", tempC).put("feels_like_c", feelsC).put("humidity", hum).put("condition", desc)
+                JSONObject().put("city", cleanCity).put("temp_c", tempC).put("humidity", cur.optString("humidity"))
+                    .put("condition", cur.getJSONArray("weatherDesc").getJSONObject(0).optString("value"))
             }
         } catch (e: Exception) {
             JSONObject().put("status", "error").put("message", e.message)
@@ -116,8 +108,7 @@ class PhoneActionExecutor(private val context: Context) {
             "zomato" -> "https://www.zomato.com/search?q=$q"
             else -> "https://www.flipkart.com/search?q=$q"
         }
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
-        context.startActivity(intent)
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK })
         logActivity("Shopping ($platform): $item")
         return JSONObject().put("status", "opened_shopping").put("platform", platform).put("item", item)
     }
@@ -131,24 +122,22 @@ class PhoneActionExecutor(private val context: Context) {
             "perplexity" -> "https://www.perplexity.ai/?q=" + Uri.encode(prompt)
             else -> "https://gemini.google.com/app"
         }
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
-        context.startActivity(intent)
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK })
         logActivity("Opened Multi-AI: $target")
-        return JSONObject().put("status", "opened_ai").put("target", target).put("prompt_copied", prompt.isNotBlank())
+        return JSONObject().put("status", "opened_ai").put("target", target)
     }
 
     fun findContact(query: String): JSONObject {
-        val hasPerm = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
-        if (!hasPerm) return JSONObject().put("status", "contacts_permission_missing")
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+            return JSONObject().put("status", "contacts_permission_missing")
+        }
         val results = JSONArray()
-        val cursor = context.contentResolver.query(
+        context.contentResolver.query(
             ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
             arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER),
             "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} LIKE ?",
-            arrayOf("%$query%"),
-            null
-        )
-        cursor?.use {
+            arrayOf("%$query%"), null
+        )?.use {
             while (it.moveToNext() && results.length() < 5) {
                 results.put(JSONObject().put("name", it.getString(0) ?: "").put("number", it.getString(1) ?: ""))
             }
@@ -158,12 +147,10 @@ class PhoneActionExecutor(private val context: Context) {
 
     fun getDeviceStatus(): JSONObject {
         val bm = context.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
-        val level = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-        val charging = bm.isCharging
         val now = SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault()).format(Date())
         return JSONObject()
-            .put("battery_percent", level)
-            .put("is_charging", charging)
+            .put("battery_percent", bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY))
+            .put("is_charging", bm.isCharging)
             .put("torch_on", torchOn)
             .put("accessibility_enabled", JarvisAccessibilityService.instance != null)
             .put("current_time", now)
@@ -173,13 +160,9 @@ class PhoneActionExecutor(private val context: Context) {
         return try {
             val cm = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
             val camId = cm.cameraIdList.firstOrNull() ?: return JSONObject().put("status", "no_camera")
-            cm.setTorchMode(camId, turnOn)
-            torchOn = turnOn
-            logActivity("Torch: ${if (turnOn) "ON" else "OFF"}")
+            cm.setTorchMode(camId, turnOn); torchOn = turnOn
             JSONObject().put("status", if (turnOn) "flashlight_on" else "flashlight_off")
-        } catch (e: Exception) {
-            JSONObject().put("status", "error").put("message", e.message)
-        }
+        } catch (e: Exception) { JSONObject().put("status", "error").put("message", e.message) }
     }
 
     fun adjustVolume(action: String): JSONObject {
@@ -191,7 +174,7 @@ class PhoneActionExecutor(private val context: Context) {
             "unmute" -> am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, AudioManager.FLAG_SHOW_UI)
             "max" -> am.setStreamVolume(AudioManager.STREAM_MUSIC, am.getStreamMaxVolume(AudioManager.STREAM_MUSIC), AudioManager.FLAG_SHOW_UI)
         }
-        return JSONObject().put("status", "volume_updated").put("level", am.getStreamVolume(AudioManager.STREAM_MUSIC))
+        return JSONObject().put("status", "volume_updated")
     }
 
     fun controlMedia(action: String): JSONObject {
@@ -203,12 +186,11 @@ class PhoneActionExecutor(private val context: Context) {
         }
         am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
         am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
-        return JSONObject().put("status", "media_controlled").put("action", action)
+        return JSONObject().put("status", "media_controlled")
     }
 
     fun openCamera(): JSONObject {
-        val intent = Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
-        context.startActivity(intent)
+        context.startActivity(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK })
         return JSONObject().put("status", "camera_opened")
     }
 
@@ -223,82 +205,68 @@ class PhoneActionExecutor(private val context: Context) {
             else -> Settings.ACTION_SETTINGS
         }
         context.startActivity(Intent(act).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK })
-        return JSONObject().put("status", "opened_settings").put("section", section)
+        return JSONObject().put("status", "opened_settings")
     }
 
     fun makeCall(number: String): JSONObject {
         val clean = number.trim()
         val hasPerm = ContextCompat.checkSelfPermission(context, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
-        val intent = Intent(if (hasPerm) Intent.ACTION_CALL else Intent.ACTION_DIAL).apply {
-            data = Uri.parse("tel:$clean"); flags = Intent.FLAG_ACTIVITY_NEW_TASK
-        }
-        context.startActivity(intent)
+        context.startActivity(Intent(if (hasPerm) Intent.ACTION_CALL else Intent.ACTION_DIAL).apply { data = Uri.parse("tel:$clean"); flags = Intent.FLAG_ACTIVITY_NEW_TASK })
         logActivity("Called: $clean")
         return JSONObject().put("status", "calling").put("number", clean)
     }
 
     fun sendSms(number: String, message: String): JSONObject {
-        val hasPerm = ContextCompat.checkSelfPermission(context, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED
-        if (hasPerm) {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED) {
             SmsManager.getDefault().sendTextMessage(number, null, message, null, null)
-            logActivity("Sent SMS: $number")
-            return JSONObject().put("status", "sent").put("to", number)
+            return JSONObject().put("status", "sent")
         }
-        val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$number")).apply {
-            putExtra("sms_body", message); flags = Intent.FLAG_ACTIVITY_NEW_TASK
-        }
-        context.startActivity(intent)
-        return JSONObject().put("status", "opened_sms_app").put("to", number)
+        context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$number")).apply { putExtra("sms_body", message); flags = Intent.FLAG_ACTIVITY_NEW_TASK })
+        return JSONObject().put("status", "opened_sms_app")
     }
 
     fun sendWhatsApp(number: String, message: String): JSONObject {
         val digits = number.filter { it.isDigit() }
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$digits?text=" + Uri.encode(message))).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
-        context.startActivity(intent)
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$digits?text=" + Uri.encode(message))).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK })
         logActivity("WhatsApp: $digits")
-        return JSONObject().put("status", "opened_whatsapp").put("to", digits)
+        return JSONObject().put("status", "opened_whatsapp")
     }
 
     fun searchYouTube(query: String): JSONObject {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=" + Uri.encode(query))).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK })
-        logActivity("YouTube: $query")
-        return JSONObject().put("status", "searched_youtube").put("query", query)
+        return JSONObject().put("status", "searched_youtube")
     }
 
     fun webSearch(query: String): JSONObject {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode(query))).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK })
-        return JSONObject().put("status", "searched_web").put("query", query)
+        return JSONObject().put("status", "searched_web")
     }
 
     fun openUrl(url: String): JSONObject {
         val clean = if (url.startsWith("http://") || url.startsWith("https://")) url else "https://$url"
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(clean)).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK })
-        return JSONObject().put("status", "opened_url").put("url", clean)
+        return JSONObject().put("status", "opened_url")
     }
 
     fun openMaps(place: String): JSONObject {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(place))).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK })
-        return JSONObject().put("status", "opened_maps").put("place", place)
+        return JSONObject().put("status", "opened_maps")
     }
 
     fun setAlarm(hour: Int, minute: Int, label: String): JSONObject {
-        val intent = Intent(AlarmClock.ACTION_SET_ALARM).apply {
+        context.startActivity(Intent(AlarmClock.ACTION_SET_ALARM).apply {
             putExtra(AlarmClock.EXTRA_HOUR, hour); putExtra(AlarmClock.EXTRA_MINUTES, minute)
-            putExtra(AlarmClock.EXTRA_MESSAGE, label); putExtra(AlarmClock.EXTRA_SKIP_UI, true)
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK
-        }
-        context.startActivity(intent)
-        logActivity("Alarm: $hour:$minute")
-        return JSONObject().put("status", "alarm_set").put("hour", hour).put("minute", minute)
+            putExtra(AlarmClock.EXTRA_MESSAGE, label); putExtra(AlarmClock.EXTRA_SKIP_UI, true); flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        })
+        return JSONObject().put("status", "alarm_set")
     }
 
     fun setTimer(seconds: Int, message: String): JSONObject {
-        val intent = Intent(AlarmClock.ACTION_SET_TIMER).apply {
+        context.startActivity(Intent(AlarmClock.ACTION_SET_TIMER).apply {
             putExtra(AlarmClock.EXTRA_LENGTH, seconds); putExtra(AlarmClock.EXTRA_MESSAGE, message)
             putExtra(AlarmClock.EXTRA_SKIP_UI, true); flags = Intent.FLAG_ACTIVITY_NEW_TASK
-        }
-        context.startActivity(intent)
-        return JSONObject().put("status", "timer_set").put("seconds", seconds)
+        })
+        return JSONObject().put("status", "timer_set")
     }
 
     fun listInstalledApps(): JSONObject {
@@ -319,29 +287,27 @@ class PhoneActionExecutor(private val context: Context) {
         for (app in pm.getInstalledApplications(PackageManager.GET_META_DATA)) {
             val label = pm.getApplicationLabel(app).toString().lowercase()
             if (label.contains(target) || app.packageName.lowercase().contains(target)) {
-                val launch = pm.getLaunchIntentForPackage(app.packageName)
-                if (launch != null) {
-                    launch.flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                    context.startActivity(launch)
+                pm.getLaunchIntentForPackage(app.packageName)?.let {
+                    it.flags = Intent.FLAG_ACTIVITY_NEW_TASK; context.startActivity(it)
                     logActivity("Opened app: $label")
                     return JSONObject().put("status", "opened").put("app", label)
                 }
             }
         }
-        return JSONObject().put("status", "not_found").put("app", appName)
+        return JSONObject().put("status", "not_found")
     }
 
     fun screenAction(action: String, text: String = ""): JSONObject {
         if (action.equals("type", true) || action.equals("type_and_send", true)) {
             val pressSend = action.equals("type_and_send", true)
-            val kb = AlyaKeyboardService.instance
-            if (kb != null && kb.typeDirect(text, pressSend)) {
-                logActivity("Keyboard typed: $text")
-                return JSONObject().put("status", if (pressSend) "sent" else "success").put("via", "alya_keyboard")
+            AlyaKeyboardService.instance?.let { kb ->
+                if (kb.typeDirect(text, pressSend)) {
+                    logActivity("Keyboard typed: $text")
+                    return JSONObject().put("status", if (pressSend) "sent" else "success").put("via", "alya_keyboard")
+                }
             }
         }
-        val svc = JarvisAccessibilityService.instance
-            ?: return JSONObject().put("status", "accessibility_disabled")
+        val svc = JarvisAccessibilityService.instance ?: return JSONObject().put("status", "accessibility_disabled")
         logActivity("Screen: $action $text".trim())
         return when (action.lowercase()) {
             "home" -> JSONObject().put("status", if (svc.goHome()) "success" else "failed")

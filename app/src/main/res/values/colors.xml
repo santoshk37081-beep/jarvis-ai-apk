@@ -1,7 +1,9 @@
 <resources>
-    <color name="jarvis_bg">#090714</color>
-    <color name="jarvis_panel">#131026</color>
-    <color name="jarvis_cyan">#38BDF8</color>
-    <color name="jarvis_purple">#A855F7</color>
-    <color name="jarvis_text">#F1F5F9</color>
+    <color name="alya_bg">#070A22</color>
+    <color name="alya_panel">#0B1240</color>
+    <color name="alya_cyan">#4FE3FF</color>
+    <color name="alya_blue">#2F6BFF</color>
+    <color name="alya_purple">#9B5CFF</color>
+    <color name="alya_pink">#FF7AB8</color>
+    <color name="alya_text">#F1F5F9</color>
 </resources>
