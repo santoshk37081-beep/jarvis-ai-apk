@@ -15,7 +15,6 @@ import android.view.WindowManager
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 
 class FloatingAlyaService : Service() {
 
@@ -54,7 +53,7 @@ class FloatingAlyaService : Service() {
         }
 
         val avatar = ImageView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(150, 150)
+            layoutParams = LinearLayout.LayoutParams(146, 146)
             setImageResource(R.drawable.alya_avatar)
             setBackgroundResource(R.drawable.avatar_ring_bg)
             setPadding(8, 8, 8, 8)
@@ -89,19 +88,21 @@ class FloatingAlyaService : Service() {
             quickPanel.addView(tv)
         }
 
-        addChip("🎤") {
-            val i = Intent(this, MainActivity::class.java).apply {
+        addChip("🎤 Speak") {
+            startActivity(Intent(this, MainActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 putExtra("START_VOICE", true)
-            }
-            startActivity(i)
+            })
+        }
+        addChip("🔊 Read") {
+            val txt = JarvisAccessibilityService.instance?.readScreenText() ?: ""
+            startActivity(Intent(this, MainActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                putExtra("READ_SCREEN_TEXT", txt)
+            })
         }
         addChip("⬆") { JarvisAccessibilityService.instance?.swipeScreen("up") }
         addChip("⬇") { JarvisAccessibilityService.instance?.swipeScreen("down") }
-        addChip("📋") {
-            val txt = JarvisAccessibilityService.instance?.readScreenText() ?: "Enable Accessibility first"
-            Toast.makeText(this, txt.take(120), Toast.LENGTH_SHORT).show()
-        }
         addChip("✖") { stopSelf() }
 
         rootView.addView(avatar)

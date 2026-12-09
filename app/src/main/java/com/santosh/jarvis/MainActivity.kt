@@ -236,10 +236,20 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             showQuickInputDialog("YouTube / Web Search", "Song or search query...") { q -> sendMessage("Play or search: $q") }
         }
         findViewById<View>(R.id.toolTranslator).setOnClickListener { showQuickInputDialog("Translator", "Text & target language...") { txt -> sendMessage("Translate clearly: $txt") } }
-        findViewById<View>(R.id.toolCalculator).setOnClickListener { showQuickInputDialog("Math Solver", "e.g. 1250 * 18 / 100") { expr -> sendMessage("Calculate: $expr") } }
+
         findViewById<View>(R.id.toolKnowledge).setOnClickListener { showMemoryDialog() }
         findViewById<View>(R.id.toolPhoneControls).setOnClickListener { showPhoneControlsDialog() }
-        findViewById<View>(R.id.toolFiles).setOnClickListener { switchTab(4) }
+        
+        findViewById<View>(R.id.toolPhotoEdit).setOnClickListener {
+            showQuickInputDialog("Photo & Video Studio", "e.g. Trim video or apply warm filter...") { task ->
+                sendMessage("Help me edit photo/video or give exact Termux ffmpeg command for: $task")
+            }
+        }
+        findViewById<View>(R.id.toolHisab).setOnClickListener {
+            showQuickInputDialog("Voice Hisab (Expense)", "e.g. Today 150 rupees petrol") { exp ->
+                sendMessage("Save this expense to memory and tell my total: $exp")
+            }
+        }
         findViewById<View>(R.id.toolWeather).setOnClickListener { sendMessage("Tell me the current live weather in my city") }
 
         // Files Screen
@@ -283,6 +293,9 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             if (text.isNotEmpty()) { etPrompt.setText(""); sendMessage(text) }
         }
 
+        intent.getStringExtra("READ_SCREEN_TEXT")?.let { scr ->
+            if (scr.isNotBlank()) sendMessage("Read this screen text clearly in simple Hindi and tell me who said what: $scr")
+        }
         if (intent.getBooleanExtra("START_VOICE", false)) {
             startSingleListen()
         }
@@ -290,6 +303,9 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        intent.getStringExtra("READ_SCREEN_TEXT")?.let { scr ->
+            if (scr.isNotBlank()) sendMessage("Read this screen text clearly in simple Hindi and tell me who said what: $scr")
+        }
         if (intent.getBooleanExtra("START_VOICE", false)) startSingleListen()
     }
 

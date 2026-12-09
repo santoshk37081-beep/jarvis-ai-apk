@@ -66,26 +66,24 @@
             android:textSize="11sp"
             android:textStyle="bold" />
 
-        <TextView
+        <ImageView
             android:id="@+id/btnTopSettings"
             android:layout_width="36dp"
             android:layout_height="34dp"
             android:background="@drawable/pill_outline_bg"
             android:clickable="true"
             android:focusable="true"
-            android:gravity="center"
-            android:text="⚙"
-            android:textColor="#4FE3FF"
-            android:textSize="15sp" />
+            android:padding="7dp"
+            android:src="@drawable/ic_settings_cyan" />
     </LinearLayout>
 
-    <!-- 5 SWITCHABLE SCREENS -->
+    <!-- 5 SCREENS -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">
 
-        <!-- 01. HOME SCREEN (EXACT SHOWCASE LAYOUT) -->
+        <!-- 01. HOME SCREEN (EXACT c9c6376e.png LAYOUT) -->
         <ScrollView
             android:id="@+id/tabHome"
             android:layout_width="match_parent"
@@ -102,16 +100,16 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="10dp"
+                    android:layout_marginBottom="12dp"
                     android:background="@drawable/hud_panel_bg"
                     android:gravity="center_horizontal"
                     android:orientation="vertical"
-                    android:padding="12dp">
+                    android:padding="14dp">
 
                     <ImageView
                         android:id="@+id/ivAlyaCharacter"
-                        android:layout_width="165dp"
-                        android:layout_height="185dp"
+                        android:layout_width="176dp"
+                        android:layout_height="200dp"
                         android:background="@drawable/pill_outline_bg"
                         android:padding="3dp"
                         android:scaleType="centerCrop"
@@ -121,21 +119,21 @@
                         android:id="@+id/tvWelcomeBubble"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:paddingTop="8dp"
+                        android:paddingTop="10dp"
                         android:text="Welcome back, Santosh!"
                         android:textColor="#FFFFFF"
-                        android:textSize="15sp"
+                        android:textSize="16sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/tvHomePreview"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:ellipsize="end"
                         android:gravity="center"
                         android:maxLines="2"
-                        android:ellipsize="end"
-                        android:paddingTop="2dp"
-                        android:text="How can I assist you today?"
+                        android:paddingTop="3dp"
+                        android:text="How can I help you today?"
                         android:textColor="#94A3B8"
                         android:textSize="12sp" />
                 </LinearLayout>
@@ -144,25 +142,24 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="10dp"
+                    android:layout_marginBottom="14dp"
                     android:gravity="center"
                     android:orientation="vertical">
 
-                    <TextView
+                    <ImageView
                         android:id="@+id/btnHomeVoice"
-                        android:layout_width="76dp"
-                        android:layout_height="76dp"
+                        android:layout_width="78dp"
+                        android:layout_height="78dp"
                         android:background="@drawable/voice_orb_bg"
                         android:clickable="true"
                         android:focusable="true"
-                        android:gravity="center"
-                        android:text="🎤"
-                        android:textSize="28sp" />
+                        android:padding="22dp"
+                        android:src="@drawable/ic_mic_white" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:paddingTop="5dp"
+                        android:paddingTop="6dp"
                         android:text="Tap to Speak"
                         android:textColor="#4FE3FF"
                         android:textSize="12sp"
@@ -188,8 +185,8 @@
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
                         android:paddingHorizontal="12dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="📷" android:textSize="18sp" />
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="8dp" android:text="Camera Vision" android:textColor="#E2E8F0" android:textSize="12sp" android:textStyle="bold" />
+                        <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_camera_cyan" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="8dp" android:text="Camera Reader" android:textColor="#E2E8F0" android:textSize="12sp" android:textStyle="bold" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -203,7 +200,7 @@
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
                         android:paddingHorizontal="12dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="✨" android:textSize="18sp" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="✦" android:textColor="#4FE3FF" android:textSize="18sp" />
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="8dp" android:text="Floating Alya" android:textColor="#E2E8F0" android:textSize="12sp" android:textStyle="bold" />
                     </LinearLayout>
                 </LinearLayout>
@@ -225,7 +222,7 @@
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
                         android:paddingHorizontal="12dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="💬" android:textSize="18sp" />
+                        <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_nav_chat" />
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="8dp" android:text="Chat History" android:textColor="#E2E8F0" android:textSize="12sp" android:textStyle="bold" />
                     </LinearLayout>
 
@@ -240,8 +237,8 @@
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
                         android:paddingHorizontal="12dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="📁" android:textSize="18sp" />
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="8dp" android:text="Files &amp; APKs" android:textColor="#E2E8F0" android:textSize="12sp" android:textStyle="bold" />
+                        <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_nav_files" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="8dp" android:text="Files &amp; Images" android:textColor="#E2E8F0" android:textSize="12sp" android:textStyle="bold" />
                     </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
@@ -268,7 +265,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="💬  ALYA Chat"
+                    android:text="ALYA Chat"
                     android:textColor="#4FE3FF"
                     android:textSize="14sp"
                     android:textStyle="bold" />
@@ -283,7 +280,7 @@
                     android:focusable="true"
                     android:gravity="center"
                     android:paddingHorizontal="10dp"
-                    android:text="🔊 Play"
+                    android:text="Play Voice"
                     android:textColor="#E2E8F0"
                     android:textSize="11sp"
                     android:textStyle="bold" />
@@ -297,7 +294,7 @@
                     android:focusable="true"
                     android:gravity="center"
                     android:paddingHorizontal="10dp"
-                    android:text="📋 Code"
+                    android:text="Code / Run"
                     android:textColor="#4FE3FF"
                     android:textSize="11sp"
                     android:textStyle="bold" />
@@ -318,16 +315,15 @@
                     android:paddingBottom="8dp" />
             </ScrollView>
 
-            <!-- Quick Action Pills inside Chat -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:paddingTop="6dp">
 
-                <TextView android:id="@+id/chipQuickImage" android:layout_width="0dp" android:layout_height="30dp" android:layout_marginEnd="4dp" android:layout_weight="1" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="🎨 Make Image" android:textColor="#4FE3FF" android:textSize="10sp" android:textStyle="bold" />
-                <TextView android:id="@+id/chipQuickMusic" android:layout_width="0dp" android:layout_height="30dp" android:layout_marginEnd="4dp" android:layout_weight="1" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="🎵 Play Song" android:textColor="#E2E8F0" android:textSize="10sp" />
-                <TextView android:id="@+id/chipQuickGemini" android:layout_width="0dp" android:layout_height="30dp" android:layout_weight="1" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="⌨ Ask Gemini" android:textColor="#E2E8F0" android:textSize="10sp" />
+                <TextView android:id="@+id/chipQuickImage" android:layout_width="0dp" android:layout_height="32dp" android:layout_marginEnd="4dp" android:layout_weight="1" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="Make Image" android:textColor="#4FE3FF" android:textSize="10sp" android:textStyle="bold" />
+                <TextView android:id="@+id/chipQuickMusic" android:layout_width="0dp" android:layout_height="32dp" android:layout_marginEnd="4dp" android:layout_weight="1" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="Play YouTube" android:textColor="#E2E8F0" android:textSize="10sp" />
+                <TextView android:id="@+id/chipQuickGemini" android:layout_width="0dp" android:layout_height="32dp" android:layout_weight="1" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="Ask Gemini" android:textColor="#E2E8F0" android:textSize="10sp" />
             </LinearLayout>
         </LinearLayout>
 
@@ -354,54 +350,46 @@
                     android:textStyle="bold" />
 
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="8dp" android:orientation="horizontal">
-                    <LinearLayout android:id="@+id/toolCoding" android:layout_width="0dp" android:layout_height="94dp" android:layout_marginEnd="6dp" android:layout_weight="1" android:background="@drawable/card_tool_bg" android:clickable="true" android:focusable="true" android:gravity="center_vertical" android:orientation="vertical" android:padding="12dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="💻" android:textSize="22sp" />
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingTop="4dp" android:text="Code Helper" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" />
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Code &amp; Termux" android:textColor="#94A3B8" android:textSize="11sp" />
+                    <LinearLayout android:id="@+id/toolCoding" android:layout_width="0dp" android:layout_height="92dp" android:layout_marginEnd="6dp" android:layout_weight="1" android:background="@drawable/card_tool_bg" android:clickable="true" android:focusable="true" android:gravity="center_vertical" android:orientation="vertical" android:padding="12dp">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Code Helper" android:textColor="#4FE3FF" android:textSize="13sp" android:textStyle="bold" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingTop="4dp" android:text="Code &amp; Termux" android:textColor="#94A3B8" android:textSize="11sp" />
                     </LinearLayout>
-                    <LinearLayout android:id="@+id/toolImageGen" android:layout_width="0dp" android:layout_height="94dp" android:layout_weight="1" android:background="@drawable/card_tool_bg" android:clickable="true" android:focusable="true" android:gravity="center_vertical" android:orientation="vertical" android:padding="12dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🎨" android:textSize="22sp" />
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingTop="4dp" android:text="Image Studio" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" />
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Create &amp; download" android:textColor="#94A3B8" android:textSize="11sp" />
+                    <LinearLayout android:id="@+id/toolImageGen" android:layout_width="0dp" android:layout_height="92dp" android:layout_weight="1" android:background="@drawable/card_tool_bg" android:clickable="true" android:focusable="true" android:gravity="center_vertical" android:orientation="vertical" android:padding="12dp">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Image Studio" android:textColor="#4FE3FF" android:textSize="13sp" android:textStyle="bold" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingTop="4dp" android:text="Create &amp; download" android:textColor="#94A3B8" android:textSize="11sp" />
                     </LinearLayout>
                 </LinearLayout>
 
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="8dp" android:orientation="horizontal">
-                    <LinearLayout android:id="@+id/toolWebSearch" android:layout_width="0dp" android:layout_height="94dp" android:layout_marginEnd="6dp" android:layout_weight="1" android:background="@drawable/card_tool_bg" android:clickable="true" android:focusable="true" android:gravity="center_vertical" android:orientation="vertical" android:padding="12dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🌐" android:textSize="22sp" />
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingTop="4dp" android:text="Web &amp; YouTube" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" />
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Search &amp; play songs" android:textColor="#94A3B8" android:textSize="11sp" />
+                    <LinearLayout android:id="@+id/toolPhotoEdit" android:layout_width="0dp" android:layout_height="92dp" android:layout_marginEnd="6dp" android:layout_weight="1" android:background="@drawable/card_tool_bg" android:clickable="true" android:focusable="true" android:gravity="center_vertical" android:orientation="vertical" android:padding="12dp">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Photo &amp; Video Edit" android:textColor="#FF7AB8" android:textSize="13sp" android:textStyle="bold" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingTop="4dp" android:text="Filters &amp; ffmpeg" android:textColor="#94A3B8" android:textSize="11sp" />
                     </LinearLayout>
-                    <LinearLayout android:id="@+id/toolTranslator" android:layout_width="0dp" android:layout_height="94dp" android:layout_weight="1" android:background="@drawable/card_tool_bg" android:clickable="true" android:focusable="true" android:gravity="center_vertical" android:orientation="vertical" android:padding="12dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🔤" android:textSize="22sp" />
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingTop="4dp" android:text="Translate" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" />
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="12+ languages" android:textColor="#94A3B8" android:textSize="11sp" />
+                    <LinearLayout android:id="@+id/toolWebSearch" android:layout_width="0dp" android:layout_height="92dp" android:layout_weight="1" android:background="@drawable/card_tool_bg" android:clickable="true" android:focusable="true" android:gravity="center_vertical" android:orientation="vertical" android:padding="12dp">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="YouTube &amp; Web" android:textColor="#4FE3FF" android:textSize="13sp" android:textStyle="bold" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingTop="4dp" android:text="Auto-play songs" android:textColor="#94A3B8" android:textSize="11sp" />
                     </LinearLayout>
                 </LinearLayout>
 
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="8dp" android:orientation="horizontal">
-                    <LinearLayout android:id="@+id/toolCalculator" android:layout_width="0dp" android:layout_height="94dp" android:layout_marginEnd="6dp" android:layout_weight="1" android:background="@drawable/card_tool_bg" android:clickable="true" android:focusable="true" android:gravity="center_vertical" android:orientation="vertical" android:padding="12dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🧮" android:textSize="22sp" />
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingTop="4dp" android:text="Math Solver" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" />
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Quick calculations" android:textColor="#94A3B8" android:textSize="11sp" />
+                    <LinearLayout android:id="@+id/toolHisab" android:layout_width="0dp" android:layout_height="92dp" android:layout_marginEnd="6dp" android:layout_weight="1" android:background="@drawable/card_tool_bg" android:clickable="true" android:focusable="true" android:gravity="center_vertical" android:orientation="vertical" android:padding="12dp">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Voice Hisab" android:textColor="#4FE3FF" android:textSize="13sp" android:textStyle="bold" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingTop="4dp" android:text="Expense &amp; totals" android:textColor="#94A3B8" android:textSize="11sp" />
                     </LinearLayout>
-                    <LinearLayout android:id="@+id/toolKnowledge" android:layout_width="0dp" android:layout_height="94dp" android:layout_weight="1" android:background="@drawable/card_tool_bg" android:clickable="true" android:focusable="true" android:gravity="center_vertical" android:orientation="vertical" android:padding="12dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🧠" android:textSize="22sp" />
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingTop="4dp" android:text="Memory Bank" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" />
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Unlimited SQLite" android:textColor="#94A3B8" android:textSize="11sp" />
+                    <LinearLayout android:id="@+id/toolTranslator" android:layout_width="0dp" android:layout_height="92dp" android:layout_weight="1" android:background="@drawable/card_tool_bg" android:clickable="true" android:focusable="true" android:gravity="center_vertical" android:orientation="vertical" android:padding="12dp">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Hindi Reader" android:textColor="#4FE3FF" android:textSize="13sp" android:textStyle="bold" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingTop="4dp" android:text="Read &amp; translate" android:textColor="#94A3B8" android:textSize="11sp" />
                     </LinearLayout>
                 </LinearLayout>
 
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="8dp" android:orientation="horizontal">
-                    <LinearLayout android:id="@+id/toolPhoneControls" android:layout_width="0dp" android:layout_height="94dp" android:layout_marginEnd="6dp" android:layout_weight="1" android:background="@drawable/card_tool_bg" android:clickable="true" android:focusable="true" android:gravity="center_vertical" android:orientation="vertical" android:padding="12dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="📱" android:textSize="22sp" />
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingTop="4dp" android:text="Phone Controls" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" />
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Scroll, Type, Torch" android:textColor="#94A3B8" android:textSize="11sp" />
+                    <LinearLayout android:id="@+id/toolPhoneControls" android:layout_width="0dp" android:layout_height="92dp" android:layout_marginEnd="6dp" android:layout_weight="1" android:background="@drawable/card_tool_bg" android:clickable="true" android:focusable="true" android:gravity="center_vertical" android:orientation="vertical" android:padding="12dp">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Phone Controls" android:textColor="#4FE3FF" android:textSize="13sp" android:textStyle="bold" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingTop="4dp" android:text="Scroll, Type, Torch" android:textColor="#94A3B8" android:textSize="11sp" />
                     </LinearLayout>
-                    <LinearLayout android:id="@+id/toolFiles" android:layout_width="0dp" android:layout_height="94dp" android:layout_weight="1" android:background="@drawable/card_tool_bg" android:clickable="true" android:focusable="true" android:gravity="center_vertical" android:orientation="vertical" android:padding="12dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="📁" android:textSize="22sp" />
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingTop="4dp" android:text="File Manager" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" />
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Browse phone files" android:textColor="#94A3B8" android:textSize="11sp" />
+                    <LinearLayout android:id="@+id/toolKnowledge" android:layout_width="0dp" android:layout_height="92dp" android:layout_weight="1" android:background="@drawable/card_tool_bg" android:clickable="true" android:focusable="true" android:gravity="center_vertical" android:orientation="vertical" android:padding="12dp">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Memory Bank" android:textColor="#4FE3FF" android:textSize="13sp" android:textStyle="bold" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingTop="4dp" android:text="Unlimited SQLite" android:textColor="#94A3B8" android:textSize="11sp" />
                     </LinearLayout>
                 </LinearLayout>
 
@@ -413,14 +401,14 @@
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center"
-                    android:text="🌤  Check Live Weather Now"
+                    android:text="Check Live Weather Now"
                     android:textColor="#FFFFFF"
                     android:textSize="13sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </ScrollView>
 
-        <!-- 04. AI BRAIN & TUNING SCREEN (EXACT SHOWCASE LAYOUT) -->
+        <!-- 04. AI BRAIN & TUNING SCREEN -->
         <ScrollView
             android:id="@+id/tabMore"
             android:layout_width="match_parent"
@@ -435,26 +423,9 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:paddingBottom="8dp"
-                    android:text="🧠  AI Brain &amp; Tuning"
-                    android:textColor="#4FE3FF"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingBottom="8dp" android:text="AI Brain &amp; Tuning" android:textColor="#4FE3FF" android:textSize="16sp" android:textStyle="bold" />
 
-                <TextView
-                    android:id="@+id/tvAiBrainInfo"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="10dp"
-                    android:background="@drawable/card_tool_bg"
-                    android:lineSpacingExtra="4dp"
-                    android:padding="12dp"
-                    android:text="Model: Gemini 3.5 Flash-Lite • Unlimited Memory"
-                    android:textColor="#E2E8F0"
-                    android:textSize="12sp" />
+                <TextView android:id="@+id/tvAiBrainInfo" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="10dp" android:background="@drawable/card_tool_bg" android:lineSpacingExtra="4dp" android:padding="12dp" android:text="Model: Gemini 3.5 Flash-Lite • Unlimited Memory" android:textColor="#E2E8F0" android:textSize="12sp" />
 
                 <TextView android:id="@+id/tvCreativityLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Creativity Level: 0.75" android:textColor="#CBD5E1" android:textSize="12sp" />
                 <SeekBar android:id="@+id/seekCreativity" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="8dp" android:max="100" android:progress="75" />
@@ -473,16 +444,15 @@
                 <Switch android:id="@+id/swFloatingAlya" android:layout_width="match_parent" android:layout_height="40dp" android:text="Floating Animated Alya Character" android:textColor="#E2E8F0" android:textSize="13sp" />
                 <Switch android:id="@+id/swVoiceMod" android:layout_width="match_parent" android:layout_height="40dp" android:checked="true" android:text="Emotion Voice Modulation" android:textColor="#E2E8F0" android:textSize="13sp" />
 
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingTop="6dp" android:paddingBottom="4dp" android:text="Language &amp; Voice" android:textColor="#94A3B8" android:textSize="12sp" />
-                <Spinner android:id="@+id/spinnerLang" android:layout_width="match_parent" android:layout_height="42dp" android:layout_marginBottom="8dp" android:background="@drawable/pill_outline_bg" />
+                <Spinner android:id="@+id/spinnerLang" android:layout_width="match_parent" android:layout_height="42dp" android:layout_marginTop="6dp" android:layout_marginBottom="8dp" android:background="@drawable/pill_outline_bg" />
                 <Spinner android:id="@+id/spinnerVoice" android:layout_width="match_parent" android:layout_height="42dp" android:layout_marginBottom="8dp" android:background="@drawable/pill_outline_bg" />
                 <Spinner android:id="@+id/spinnerTheme" android:layout_width="match_parent" android:layout_height="42dp" android:layout_marginBottom="10dp" android:background="@drawable/pill_outline_bg" />
 
-                <TextView android:id="@+id/btnSettingsApiKey" android:layout_width="match_parent" android:layout_height="42dp" android:layout_marginBottom="8dp" android:background="@drawable/glow_btn_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="🔑  Set / Update Gemini API Key" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" />
-                <TextView android:id="@+id/btnAccessibility" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginBottom="8dp" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="♿  Enable Accessibility (Type, Scroll, Play)" android:textColor="#E2E8F0" android:textSize="12sp" />
-                <TextView android:id="@+id/btnEnableKeyboard" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginBottom="8dp" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="⌨  Enable &amp; Switch Alya AI Keyboard" android:textColor="#E2E8F0" android:textSize="12sp" />
-                <TextView android:id="@+id/btnSettingsMemory" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginBottom="8dp" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="🧠  View / Clear Unlimited Memory" android:textColor="#E2E8F0" android:textSize="12sp" />
-                <TextView android:id="@+id/btnAboutAlya" android:layout_width="match_parent" android:layout_height="40dp" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="ℹ  About ALYA AI v11.0" android:textColor="#E2E8F0" android:textSize="12sp" />
+                <TextView android:id="@+id/btnSettingsApiKey" android:layout_width="match_parent" android:layout_height="42dp" android:layout_marginBottom="8dp" android:background="@drawable/glow_btn_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="Set / Update Gemini API Key" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" />
+                <TextView android:id="@+id/btnAccessibility" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginBottom="8dp" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="Enable Accessibility (Type, Scroll, Play)" android:textColor="#E2E8F0" android:textSize="12sp" />
+                <TextView android:id="@+id/btnEnableKeyboard" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginBottom="8dp" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="Enable &amp; Switch Alya AI Keyboard" android:textColor="#E2E8F0" android:textSize="12sp" />
+                <TextView android:id="@+id/btnSettingsMemory" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginBottom="8dp" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="View / Clear Unlimited Memory" android:textColor="#E2E8F0" android:textSize="12sp" />
+                <TextView android:id="@+id/btnAboutAlya" android:layout_width="match_parent" android:layout_height="40dp" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="About ALYA AI v12.0 Ultimate" android:textColor="#E2E8F0" android:textSize="12sp" />
             </LinearLayout>
         </ScrollView>
 
@@ -496,7 +466,7 @@
             android:padding="12dp"
             android:visibility="gone">
 
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingBottom="8dp" android:text="📁  My Files &amp; Images" android:textColor="#4FE3FF" android:textSize="16sp" android:textStyle="bold" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingBottom="8dp" android:text="My Files &amp; Images" android:textColor="#4FE3FF" android:textSize="16sp" android:textStyle="bold" />
 
             <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingBottom="8dp" android:scrollbars="none">
                 <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal">
@@ -525,7 +495,7 @@
         android:paddingTop="8dp"
         android:paddingBottom="8dp">
 
-        <TextView android:id="@+id/btnAttachCamera" android:layout_width="44dp" android:layout_height="44dp" android:layout_marginEnd="6dp" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="📷" android:textSize="18sp" />
+        <ImageView android:id="@+id/btnAttachCamera" android:layout_width="44dp" android:layout_height="44dp" android:layout_marginEnd="6dp" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:padding="10dp" android:src="@drawable/ic_camera_cyan" />
 
         <EditText
             android:id="@+id/etPrompt"
@@ -540,11 +510,11 @@
             android:textColorHint="#64748B"
             android:textSize="14sp" />
 
-        <TextView android:id="@+id/btnMic" android:layout_width="44dp" android:layout_height="44dp" android:layout_marginEnd="6dp" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="🎤" android:textSize="18sp" />
-        <TextView android:id="@+id/btnSend" android:layout_width="wrap_content" android:layout_height="44dp" android:background="@drawable/glow_btn_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:paddingHorizontal="16dp" android:text="Send" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" />
+        <ImageView android:id="@+id/btnMic" android:layout_width="44dp" android:layout_height="44dp" android:layout_marginEnd="6dp" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:padding="10dp" android:src="@drawable/ic_mic_white" />
+        <ImageView android:id="@+id/btnSend" android:layout_width="46dp" android:layout_height="44dp" android:background="@drawable/glow_btn_bg" android:clickable="true" android:focusable="true" android:padding="11dp" android:src="@drawable/ic_send_white" />
     </LinearLayout>
 
-    <!-- 5-TAB BOTTOM NAVIGATION BAR -->
+    <!-- 5-TAB VECTOR ICON BOTTOM NAVIGATION BAR -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="58dp"
@@ -554,28 +524,28 @@
         android:paddingHorizontal="6dp">
 
         <LinearLayout android:id="@+id/navHome" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:clickable="true" android:focusable="true" android:gravity="center" android:orientation="vertical">
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🏠" android:textSize="17sp" />
-            <TextView android:id="@+id/navHomeText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Home" android:textColor="#4FE3FF" android:textSize="11sp" android:textStyle="bold" />
+            <ImageView android:id="@+id/navHomeIcon" android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_nav_home" />
+            <TextView android:id="@+id/navHomeText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Home" android:textColor="#4FE3FF" android:textSize="10sp" android:textStyle="bold" />
         </LinearLayout>
 
         <LinearLayout android:id="@+id/navChat" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:clickable="true" android:focusable="true" android:gravity="center" android:orientation="vertical">
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="💬" android:textSize="17sp" />
-            <TextView android:id="@+id/navChatText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Chat" android:textColor="#94A3B8" android:textSize="11sp" />
+            <ImageView android:id="@+id/navChatIcon" android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_nav_chat" />
+            <TextView android:id="@+id/navChatText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Chat" android:textColor="#94A3B8" android:textSize="10sp" />
         </LinearLayout>
 
         <LinearLayout android:id="@+id/navTools" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:clickable="true" android:focusable="true" android:gravity="center" android:orientation="vertical">
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🛠" android:textSize="17sp" />
-            <TextView android:id="@+id/navToolsText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Tools" android:textColor="#94A3B8" android:textSize="11sp" />
+            <ImageView android:id="@+id/navToolsIcon" android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_nav_tools" />
+            <TextView android:id="@+id/navToolsText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Tools" android:textColor="#94A3B8" android:textSize="10sp" />
         </LinearLayout>
 
         <LinearLayout android:id="@+id/navMore" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:clickable="true" android:focusable="true" android:gravity="center" android:orientation="vertical">
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🧠" android:textSize="17sp" />
-            <TextView android:id="@+id/navMoreText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="AI Brain" android:textColor="#94A3B8" android:textSize="11sp" />
+            <ImageView android:id="@+id/navMoreIcon" android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_nav_brain" />
+            <TextView android:id="@+id/navMoreText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="AI Brain" android:textColor="#94A3B8" android:textSize="10sp" />
         </LinearLayout>
 
         <LinearLayout android:id="@+id/navFiles" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:clickable="true" android:focusable="true" android:gravity="center" android:orientation="vertical">
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="📁" android:textSize="17sp" />
-            <TextView android:id="@+id/navFilesText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Files" android:textColor="#94A3B8" android:textSize="11sp" />
+            <ImageView android:id="@+id/navFilesIcon" android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_nav_files" />
+            <TextView android:id="@+id/navFilesText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Files" android:textColor="#94A3B8" android:textSize="10sp" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>
