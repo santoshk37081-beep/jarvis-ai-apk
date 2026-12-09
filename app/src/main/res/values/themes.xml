@@ -1,7 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Jarvis" parent="Theme.Material3.Dark.NoActionBar">
-        <item name="colorPrimary">@color/alya_purple</item>
-        <item name="android:windowBackground">@color/alya_bg</item>
-        <item name="android:statusBarColor">@color/alya_bg</item>
+    <style name="Theme.AlyaPersonal" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/bg_obsidian</item>
+        <item name="android:statusBarColor">#060913</item>
+        <item name="android:navigationBarColor">#060913</item>
+        <item name="colorPrimary">#22D3EE</item>
+        <item name="colorAccent">#A855F7</item>
     </style>
 </resources>

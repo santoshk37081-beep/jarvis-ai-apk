@@ -4,15 +4,15 @@ plugins {
 }
 
 android {
-    namespace = "com.santosh.jarvis"
+    namespace = "com.santosh.alya.personal"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.santosh.jarvis"
+        applicationId = "com.santosh.alya.personal"
         minSdk = 26
         targetSdk = 34
-        versionCode = 16
-        versionName = "16.0-Final"
+        versionCode = 1
+        versionName = "1.0-Personal"
     }
 
     buildTypes {

@@ -1,9 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="alya_bg">#070A22</color>
-    <color name="alya_panel">#0B1240</color>
-    <color name="alya_cyan">#4FE3FF</color>
-    <color name="alya_blue">#2F6BFF</color>
-    <color name="alya_purple">#9B5CFF</color>
-    <color name="alya_pink">#FF7AB8</color>
-    <color name="alya_text">#F1F5F9</color>
+    <color name="bg_obsidian">#060913</color>
+    <color name="cyan_neon">#22D3EE</color>
+    <color name="violet_neon">#A855F7</color>
+    <color name="text_primary">#F8FAFC</color>
+    <color name="text_muted">#94A3B8</color>
 </resources>

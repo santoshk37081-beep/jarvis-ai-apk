@@ -1,4 +1,4 @@
-name: Build Jarvis APK
+name: Build ALYA Personal APK
 on:
   push:
     branches: [ main, master ]
