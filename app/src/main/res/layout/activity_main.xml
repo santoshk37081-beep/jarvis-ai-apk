@@ -290,7 +290,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:lineSpacingExtra="4dp"
-                        android:text="Alya: Ready for your command, Santosh!"
+                        android:text="Alya: Ready for your command!"
                         android:textColor="#F8FAFC"
                         android:textSize="13sp" />
                 </LinearLayout>
@@ -381,11 +381,11 @@
                 <Spinner android:id="@+id/spinnerVoice" android:layout_width="match_parent" android:layout_height="42dp" android:layout_marginBottom="8dp" android:background="@drawable/pill_outline_bg" />
                 <Spinner android:id="@+id/spinnerTheme" android:layout_width="match_parent" android:layout_height="42dp" android:layout_marginBottom="10dp" android:background="@drawable/pill_outline_bg" />
 
-                <TextView android:id="@+id/btnSettingsApiKey" android:layout_width="match_parent" android:layout_height="42dp" android:layout_marginBottom="8dp" android:background="@drawable/glow_btn_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="Set / Update Gemini API Key" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" />
+                <TextView android:id="@+id/btnSettingsApiKey" android:layout_width="match_parent" android:layout_height="42dp" android:layout_marginBottom="8dp" android:background="@drawable/glow_btn_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="Welcome Setup &amp; Gemini API Key" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" />
                 <TextView android:id="@+id/btnAccessibility" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginBottom="8dp" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="Enable Accessibility (Insta, Scroll, Type, YouTube)" android:textColor="#E2E8F0" android:textSize="12sp" />
                 <TextView android:id="@+id/btnEnableKeyboard" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginBottom="8dp" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="Enable &amp; Switch Alya AI Keyboard" android:textColor="#E2E8F0" android:textSize="12sp" />
                 <TextView android:id="@+id/btnSettingsMemory" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginBottom="8dp" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="View / Clear Unlimited Memory" android:textColor="#E2E8F0" android:textSize="12sp" />
-                <TextView android:id="@+id/btnAboutAlya" android:layout_width="match_parent" android:layout_height="40dp" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="About ALYA AI v13.0 Classic Pro" android:textColor="#E2E8F0" android:textSize="12sp" />
+                <TextView android:id="@+id/btnAboutAlya" android:layout_width="match_parent" android:layout_height="40dp" android:background="@drawable/pill_outline_bg" android:clickable="true" android:focusable="true" android:gravity="center" android:text="About ALYA AI v14.0 Public Ready" android:textColor="#E2E8F0" android:textSize="12sp" />
             </LinearLayout>
         </ScrollView>
     </FrameLayout>

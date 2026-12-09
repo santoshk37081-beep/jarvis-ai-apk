@@ -16,6 +16,7 @@ import java.util.concurrent.TimeUnit
 
 class GeminiClient(context: Context, private val executor: PhoneActionExecutor) {
 
+    private val appContext = context.applicationContext
     private val db = AlyaDatabase(context)
     var currentMood: String = "HAPPY"
         private set
@@ -111,7 +112,8 @@ class GeminiClient(context: Context, private val executor: PhoneActionExecutor) 
 
         val now = SimpleDateFormat("EEEE, dd MMM yyyy, hh:mm a", Locale.getDefault()).format(Date())
         val recalled = db.searchRelevant(userText, 6)
-        val systemPrompt = "You are ALYA AI, Santosh's warm, expressive, loyal anime AI companion and phone controller. " +
+        val userName = appContext.getSharedPreferences("jarvis_prefs", Context.MODE_PRIVATE).getString("user_name", "Friend")?.ifBlank { "Friend" } ?: "Friend"
+        val systemPrompt = "You are ALYA AI, $userName's warm, expressive, loyal anime AI companion and phone controller. Always address the user as $userName (never assume any other name). " +
             "Personality mode: $personalityMode. Current time: $now. Language: $languageCode. " +
             "Express genuine emotions clearly! Start EVERY reply with ONE mood tag: [MOOD:HAPPY], [MOOD:CARING], [MOOD:PLAYFUL], [MOOD:EXCITED], [MOOD:CUTE], [MOOD:SERIOUS], [MOOD:ANGRY], or [MOOD:HURT]. " +
             "You can chain multiple commands! When user wants an image created, call generate_image(prompt) with a detailed English prompt so it downloads and shows in chat. " +

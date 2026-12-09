@@ -135,7 +135,13 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         executor = PhoneActionExecutor(this)
         gemini = GeminiClient(this, executor)
 
-        addChatBubble("ALYA AI v13 Classic Pro ready! Classic look + Insta Auto-Post, Command Queue, YouTube Auto-Play, Image Download, Scroll & Floating Alya.", isUser = false)
+        val savedName = getSharedPreferences("jarvis_prefs", MODE_PRIVATE).getString("user_name", "")?.trim() ?: ""
+        val greetName = if (savedName.isNotEmpty()) savedName else "Friend"
+        tvHomePreview.text = "Alya: Ready for your command, $greetName!"
+        addChatBubble("Hello $greetName! ALYA AI v14 is ready.", isUser = false)
+        if (savedName.isEmpty() || (getSharedPreferences("jarvis_prefs", MODE_PRIVATE).getString("api_key", "") ?: "").isBlank()) {
+            showApiKeyDialog()
+        }
         requestRuntimePermissions()
         refreshHudStatus()
         switchTab(0)
@@ -412,10 +418,53 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private fun showApiKeyDialog() {
         val prefs = getSharedPreferences("jarvis_prefs", MODE_PRIVATE)
-        val input = EditText(this).apply { hint = "Paste Gemini API Key"; setText(prefs.getString("api_key", "")) }
-        AlertDialog.Builder(this).setTitle("Gemini API Key").setView(input)
-            .setPositiveButton("Save") { _, _ -> prefs.edit().putString("api_key", input.text.toString().trim()).apply(); Toast.makeText(this, "API Key saved", Toast.LENGTH_SHORT).show() }
-            .setNegativeButton("Cancel", null).show()
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(44, 24, 44, 12)
+        }
+        val guide = TextView(this).apply {
+            text = "Welcome to ALYA AI!\n1. Enter your name so Alya knows who you are.\n2. Tap 'Get Free API Key' below to open Google AI Studio, create a key, and paste it here.\n3. Turn on Accessibility & Mic for full control."
+            textSize = 13f
+            setPadding(0, 0, 0, 16)
+        }
+        val nameInput = EditText(this).apply {
+            hint = "Your Name (e.g. Santosh, Rahul...)"
+            setText(prefs.getString("user_name", ""))
+        }
+        val keyInput = EditText(this).apply {
+            hint = "Paste Gemini API Key (AIza...)"
+            setText(prefs.getString("api_key", ""))
+        }
+        val btnGetKey = Button(this).apply {
+            text = "Get Free Gemini API Key (Open Website)"
+            setOnClickListener {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/api-keys")))
+            }
+        }
+        val btnAccQuick = Button(this).apply {
+            text = "Open Accessibility Settings"
+            setOnClickListener {
+                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            }
+        }
+        layout.addView(guide)
+        layout.addView(nameInput)
+        layout.addView(keyInput)
+        layout.addView(btnGetKey)
+        layout.addView(btnAccQuick)
+
+        AlertDialog.Builder(this)
+            .setTitle("ALYA AI Setup & Key Guide")
+            .setView(layout)
+            .setPositiveButton("Save & Start") { _, _ ->
+                val uname = nameInput.text.toString().trim().ifEmpty { "Friend" }
+                val akey = keyInput.text.toString().trim()
+                prefs.edit().putString("user_name", uname).putString("api_key", akey).apply()
+                tvHomePreview.text = "Alya: Ready for your command, $uname!"
+                Toast.makeText(this, "Welcome, $uname! Saved.", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Later", null)
+            .show()
     }
 
     private fun showMemoryDialog() {
