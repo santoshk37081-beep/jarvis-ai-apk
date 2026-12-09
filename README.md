@@ -1,8 +1,8 @@
-# Alya AI v5.0 Final — Super-AI Assistant
+# Alya AI v8.0 Ultimate — Unlimited SQLite Memory, Camera Vision, Real Emotions & Termux Bridge
 
-- Custom Holographic Purple-Cyan App Icon (`ic_launcher`)
-- Floating Bottom Navigation Bar (`Home`, `Chat`, `Alya` Mic Orb, `History`, `Settings`)
-- Continuous Hands-Free `Auto Mic` (`SpeechRecognizer` loop)
-- 1,000-Message Persistent Memory + Activity Log
-- Live Weather (`wttr.in`), Multi-AI Bridge (`ChatGPT`, `Claude`, `Gemini`, `Perplexity`, `Image AI`), Code Studio (`Copy` & `Share`)
-- 22 Native Phone & Accessibility Control Tools
+- Unlimited SQLite Persistent Memory (`AlyaDatabase.kt`)
+- Camera Vision (`TakePicturePreview` -> Gemini Vision `inlineData`)
+- Real Human Emotion Engine (Happy, Caring, Excited, Hurt/Angry with Red Hologram & Refusal until calmed)
+- Zero-Tik-Tik SpeechRecognizer + 45s Proactive Check-In
+- Upgraded Accessibility (SetText + Clipboard Paste + IME Enter + Multi-step Instagram/Flipkart control)
+- Termux `RUN_COMMAND` Bridge + 12 Languages + 100% English UI

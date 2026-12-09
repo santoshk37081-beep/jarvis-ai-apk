@@ -6,8 +6,8 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.graphics.Color
-import android.media.AudioManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -17,6 +17,7 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.util.Base64
 import android.view.View
 import android.widget.*
 import androidx.activity.result.contract.ActivityResultContracts
@@ -27,6 +28,7 @@ import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import java.io.ByteArrayOutputStream
 import java.util.Locale
 
 class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
@@ -53,18 +55,31 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private lateinit var executor: PhoneActionExecutor
     private lateinit var gemini: GeminiClient
     private var lastCodeBlock: String = ""
-    private var autoMicEnabled: Boolean = false
+    private var autoReplyMic: Boolean = false
     private var speechRecognizer: SpeechRecognizer? = null
     private val mainHandler = Handler(Looper.getMainLooper())
 
-    private val languages = listOf("hi-IN", "en-IN", "en-US", "ja-JP", "es-ES", "fr-FR", "de-DE", "ar-SA")
+    private val idleCheckRunnable = Runnable {
+        val lang = spinnerLang.selectedItem.toString()
+        val msg = if (lang.startsWith("hi")) "संतोष जी, आप चुप क्यों हैं? क्या बात है, सब ठीक है ना?" else "Hey Santosh, why so quiet? Is everything alright?"
+        appendChat("\nAlya: $msg")
+        tvHomePreview.text = "Alya: $msg"
+        speak(msg, lang, spinnerVoice.selectedItem.toString())
+    }
+
+    private val languages = listOf(
+        "hi-IN", "en-IN", "en-US", "de-DE", "ja-JP", "es-ES",
+        "fr-FR", "ar-SA", "ko-KR", "ru-RU", "pt-BR", "it-IT"
+    )
     private val personas = listOf("Female Voice", "Male Voice")
 
-    private val speechLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
-        hologramView.hudState = JarvisHologramView.HudState.IDLE
-        val matches = res.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
-        val spoken = matches?.firstOrNull()
-        if (!spoken.isNullOrBlank()) sendMessage(spoken)
+    private val cameraLauncher = registerForActivityResult(ActivityResultContracts.TakePicturePreview()) { bmp: Bitmap? ->
+        if (bmp != null) {
+            val baos = ByteArrayOutputStream()
+            bmp.compress(Bitmap.CompressFormat.JPEG, 80, baos)
+            val b64 = Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP)
+            sendMessage("Look at me through the camera. Tell me who/what you see and talk to me warmly!", b64)
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -99,9 +114,17 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         requestRuntimePermissions()
         refreshHudStatus()
         switchTab(0)
+        resetIdleCheck()
 
-        hologramView.setOnClickListener { startVoiceInput() }
-        findViewById<Button>(R.id.navMicOrb).setOnClickListener { startVoiceInput() }
+        hologramView.setOnClickListener { startSingleListen() }
+        findViewById<Button>(R.id.navMicOrb).setOnClickListener { startSingleListen() }
+        findViewById<Button>(R.id.btnLookCamera).setOnClickListener {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                cameraLauncher.launch(null)
+            } else {
+                requestRuntimePermissions()
+            }
+        }
 
         navHome.setOnClickListener { switchTab(0) }
         navChat.setOnClickListener { switchTab(1) }
@@ -133,50 +156,38 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         val btnAutoMic = findViewById<Button>(R.id.btnAutoMic)
         btnAutoMic.setOnClickListener {
-            autoMicEnabled = !autoMicEnabled
-            btnAutoMic.text = if (autoMicEnabled) "Hey Alya: ON" else "Auto Mic: OFF"
-            if (autoMicEnabled) {
-                ContextCompat.startForegroundService(this, Intent(this, AlyaKeepAliveService::class.java))
-                Toast.makeText(this, "अब 'Okay Alya' या 'Hey Alya' बोलें", Toast.LENGTH_SHORT).show()
-                startContinuousListening()
-            } else {
-                stopService(Intent(this, AlyaKeepAliveService::class.java))
-                stopContinuousListening()
-            }
+            autoReplyMic = !autoReplyMic
+            btnAutoMic.text = if (autoReplyMic) "Auto Reply: ON" else "Auto Reply: OFF"
+            if (autoReplyMic) startSingleListen()
         }
 
         findViewById<Button>(R.id.btnQuickStopVoice).setOnClickListener {
             tts.stop()
-            autoMicEnabled = false
-            btnAutoMic.text = "Auto Mic: OFF"
-            stopService(Intent(this, AlyaKeepAliveService::class.java))
-            stopContinuousListening()
+            autoReplyMic = false
+            btnAutoMic.text = "Auto Reply: OFF"
+            speechRecognizer?.cancel()
+            hologramView.hudState = JarvisHologramView.HudState.IDLE
         }
 
         findViewById<Button>(R.id.btnQuickCopyCode).setOnClickListener {
-            if (lastCodeBlock.isBlank()) {
-                Toast.makeText(this, "No code generated yet", Toast.LENGTH_SHORT).show()
-            } else {
+            if (lastCodeBlock.isBlank()) Toast.makeText(this, "No code generated yet", Toast.LENGTH_SHORT).show()
+            else {
                 val cb = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 cb.setPrimaryClip(ClipData.newPlainText("Alya Code", lastCodeBlock))
                 Toast.makeText(this, "Code copied to clipboard!", Toast.LENGTH_SHORT).show()
             }
         }
         findViewById<Button>(R.id.btnQuickShareCode).setOnClickListener {
-            if (lastCodeBlock.isBlank()) {
-                Toast.makeText(this, "Generate code first to share", Toast.LENGTH_SHORT).show()
-            } else {
-                val share = Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(Intent.EXTRA_TEXT, lastCodeBlock)
-                }
+            if (lastCodeBlock.isBlank()) Toast.makeText(this, "Generate code first to share", Toast.LENGTH_SHORT).show()
+            else {
+                val share = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, lastCodeBlock) }
                 startActivity(Intent.createChooser(share, "Share Code"))
             }
         }
         findViewById<Button>(R.id.btnQuickTorch).setOnClickListener {
             val next = !executor.torchOn
             executor.toggleFlashlight(next)
-            appendChat("\nआलिया: टॉर्च ${if (next) "ऑन" else "ऑफ"} कर दिया है।")
+            appendChat("\nAlya: Flashlight turned ${if (next) "ON" else "OFF"}.")
         }
         findViewById<Button>(R.id.btnQuickBattery).setOnClickListener { sendMessage("Check my full phone status and battery") }
 
@@ -186,6 +197,11 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             refreshHistoryView()
             Toast.makeText(this, "History cleared", Toast.LENGTH_SHORT).show()
         }
+    }
+
+    private fun resetIdleCheck() {
+        mainHandler.removeCallbacks(idleCheckRunnable)
+        mainHandler.postDelayed(idleCheckRunnable, 45000L)
     }
 
     private fun switchTab(idx: Int) {
@@ -206,49 +222,20 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private fun refreshHistoryView() {
         val count = gemini.getHistoryCount()
-        tvHistoryCount.text = "Memory: $count / 1000  •  Activity Log"
+        tvHistoryCount.text = "Memory: $count (Unlimited) • Activity Log"
         tvHistoryContent.text = "=== Activity Log ===\n${executor.getActivityLogSummary()}\n\n=== Chat History ===\n${gemini.getFormattedHistory()}"
     }
 
-    override fun onResume() {
-        super.onResume()
-        refreshHudStatus()
-    }
+    override fun onResume() { super.onResume(); refreshHudStatus() }
 
     private fun refreshHudStatus() {
         val bat = executor.getDeviceStatus().optInt("battery_percent", 0)
         val acc = if (JarvisAccessibilityService.instance != null) "ACCESS: ON" else "ACCESS: OFF"
-        tvHudStatus.text = "BAT: $bat%  •  $acc"
+        tvHudStatus.text = "BAT: $bat% • $acc • MOOD: ${gemini.currentMood}"
     }
 
-    private fun startVoiceInput() {
-        if (autoMicEnabled) {
-            startContinuousListening()
-            return
-        }
-        hologramView.hudState = JarvisHologramView.HudState.LISTENING
-        val lang = spinnerLang.selectedItem.toString()
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang)
-            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 5000L)
-            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 4500L)
-            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 4000L)
-        }
-        speechLauncher.launch(intent)
-    }
-
-    private fun setBeepMute(mute: Boolean) {
-        try {
-            val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-            val flag = if (mute) AudioManager.ADJUST_MUTE else AudioManager.ADJUST_UNMUTE
-            am.adjustStreamVolume(AudioManager.STREAM_SYSTEM, flag, 0)
-            am.adjustStreamVolume(AudioManager.STREAM_NOTIFICATION, flag, 0)
-        } catch (_: Exception) {}
-    }
-
-    private fun startContinuousListening() {
-        if (!autoMicEnabled) return
+    private fun startSingleListen() {
+        resetIdleCheck()
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             requestRuntimePermissions()
             return
@@ -258,48 +245,24 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         if (speechRecognizer == null) {
             speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this).apply {
                 setRecognitionListener(object : RecognitionListener {
-                    override fun onReadyForSpeech(params: Bundle?) {
-                        mainHandler.postDelayed({ setBeepMute(false) }, 250)
-                        hologramView.hudState = JarvisHologramView.HudState.LISTENING
-                    }
+                    override fun onReadyForSpeech(params: Bundle?) { hologramView.hudState = JarvisHologramView.HudState.LISTENING }
                     override fun onBeginningOfSpeech() {}
                     override fun onRmsChanged(rmsdB: Float) {}
                     override fun onBufferReceived(buffer: ByteArray?) {}
                     override fun onEndOfSpeech() {}
                     override fun onError(error: Int) {
-                        setBeepMute(false)
-                        if (autoMicEnabled) mainHandler.postDelayed({ startContinuousListening() }, 1600)
-                        else hologramView.hudState = JarvisHologramView.HudState.IDLE
+                        hologramView.hudState = if (gemini.currentMood == "ANGRY") JarvisHologramView.HudState.ANGRY else JarvisHologramView.HudState.IDLE
                     }
                     override fun onResults(results: Bundle?) {
-                        setBeepMute(false)
                         val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim() ?: ""
-                        val lower = spoken.lowercase()
-                        val wakeVariants = listOf("alya", "alia", "aliya", "aaliyah", "आलिया", "अलिया", "अलीया", "आलीया")
-                        val hasWakeWord = wakeVariants.any { lower.contains(it) }
-                        if (spoken.isNotBlank() && hasWakeWord) {
-                            var cleanCmd = spoken
-                                .replace(Regex("(?i)(hey|okay|ok)?\s*(alya|alia|aliya|aaliyah)"), "")
-                            for (w in listOf("ओके आलिया", "हे आलिया", "आलिया", "अलिया", "अलीया", "आलीया")) {
-                                cleanCmd = cleanCmd.replace(w, "")
-                            }
-                            cleanCmd = cleanCmd.trim()
-                            if (cleanCmd.isBlank()) {
-                                val bringFront = Intent(this@MainActivity, MainActivity::class.java).apply {
-                                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
-                                }
-                                startActivity(bringFront)
-                                val greet = "हाँ जी संतोष जी, बोलिए!"
-                                appendChat("\nआलिया: $greet")
-                                speak(greet, spinnerLang.selectedItem.toString(), spinnerVoice.selectedItem.toString())
-                            } else {
-                                sendMessage(cleanCmd)
-                            }
-                        } else if (autoMicEnabled) {
-                            mainHandler.postDelayed({ startContinuousListening() }, 1400)
-                        }
+                        etPrompt.setText("")
+                        if (spoken.isNotBlank()) sendMessage(spoken)
+                        else hologramView.hudState = JarvisHologramView.HudState.IDLE
                     }
-                    override fun onPartialResults(partialResults: Bundle?) { val p = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull(); if (!p.isNullOrBlank()) etPrompt.setText(p) }
+                    override fun onPartialResults(partialResults: Bundle?) {
+                        val p = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+                        if (!p.isNullOrBlank()) etPrompt.setText(p)
+                    }
                     override fun onEvent(eventType: Int, params: Bundle?) {}
                 })
             }
@@ -308,48 +271,33 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang)
-            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 5000L)
-            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 4500L)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 5500L)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 4800L)
             putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 4000L)
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
         }
         try {
-            setBeepMute(true)
             speechRecognizer?.startListening(intent)
         } catch (_: Exception) {
-            setBeepMute(false)
-            if (autoMicEnabled) mainHandler.postDelayed({ startContinuousListening() }, 1200)
+            hologramView.hudState = JarvisHologramView.HudState.IDLE
         }
     }
 
-    private fun stopContinuousListening() {
-        mainHandler.removeCallbacksAndMessages(null)
-        speechRecognizer?.stopListening()
-        speechRecognizer?.cancel()
-        hologramView.hudState = JarvisHologramView.HudState.IDLE
-    }
-
     private fun requestRuntimePermissions() {
-        val perms = mutableListOf(
+        val perms = arrayOf(
             Manifest.permission.RECORD_AUDIO,
             Manifest.permission.READ_CONTACTS,
             Manifest.permission.CALL_PHONE,
             Manifest.permission.SEND_SMS,
             Manifest.permission.CAMERA
         )
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-            perms.add(Manifest.permission.POST_NOTIFICATIONS)
-        }
         val missing = perms.filter { ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED }
         if (missing.isNotEmpty()) ActivityCompat.requestPermissions(this, missing.toTypedArray(), 101)
     }
 
     private fun showApiKeyDialog() {
         val prefs = getSharedPreferences("jarvis_prefs", MODE_PRIVATE)
-        val input = EditText(this).apply {
-            hint = "Paste Gemini API Key"
-            setText(prefs.getString("api_key", ""))
-        }
+        val input = EditText(this).apply { hint = "Paste Gemini API Key"; setText(prefs.getString("api_key", "")) }
         AlertDialog.Builder(this)
             .setTitle("Gemini API Key")
             .setView(input)
@@ -364,8 +312,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private fun showMemoryDialog() {
         val mem = executor.getMemorySummary()
         AlertDialog.Builder(this)
-            .setTitle("Alya AI Personal Memory")
-            .setMessage(if (mem == "{}") "अभी कोई पर्सनल मेमोरी सेव नहीं है।" else mem)
+            .setTitle("Alya AI Personal Facts")
+            .setMessage(if (mem == "{}") "No personal facts saved yet." else mem)
             .setPositiveButton("OK", null)
             .setNeutralButton("Clear All") { _, _ ->
                 executor.clearMemories()
@@ -375,44 +323,35 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
 
     private fun showCodeStudioDialog() {
-        val layout = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(40, 24, 40, 12)
-        }
+        val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(40, 24, 40, 12) }
         val langs = arrayOf("Python", "Kotlin", "JavaScript", "HTML/CSS", "Java", "C++", "SQL", "Bash")
-        val langSpinner = Spinner(this).apply {
-            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, langs)
-        }
-        val taskInput = EditText(this).apply {
-            hint = "What code to build? (e.g. Calculator, Login Page, App)"
-        }
+        val langSpinner = Spinner(this).apply { adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, langs) }
+        val taskInput = EditText(this).apply { hint = "What code to build? (e.g. Calculator, App)" }
         layout.addView(langSpinner)
         layout.addView(taskInput)
 
         AlertDialog.Builder(this)
-            .setTitle("Alya AI Code Studio")
+            .setTitle("Alya AI Code & Termux Studio")
             .setView(layout)
             .setPositiveButton("Generate Code") { _, _ ->
                 val codeLang = langSpinner.selectedItem.toString()
-                val task = taskInput.text.toString().trim().ifEmpty { "एक उपयोगी उदाहरण प्रोग्राम" }
-                sendMessage("$codeLang में पूरा और वर्किंग कोड लिखो: $task")
+                val task = taskInput.text.toString().trim().ifEmpty { "a useful example program" }
+                sendMessage("Write complete working $codeLang code for: $task")
+            }
+            .setNeutralButton("Run in Termux") { _, _ ->
+                val cmd = taskInput.text.toString().trim().ifEmpty { "cd ~/jarvis_android_app && git status" }
+                executor.runTermuxCommand(cmd)
+                Toast.makeText(this, "Sent to Termux (also copied)", Toast.LENGTH_SHORT).show()
             }
             .setNegativeButton("Cancel", null)
             .show()
     }
 
     private fun showMultiAiDialog() {
-        val layout = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(40, 24, 40, 12)
-        }
+        val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(40, 24, 40, 12) }
         val targets = arrayOf("ChatGPT", "Claude", "Gemini", "Perplexity", "Image AI")
-        val targetSpinner = Spinner(this).apply {
-            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, targets)
-        }
-        val promptInput = EditText(this).apply {
-            hint = "What task or photo prompt to send?"
-        }
+        val targetSpinner = Spinner(this).apply { adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, targets) }
+        val promptInput = EditText(this).apply { hint = "What task or photo prompt to send?" }
         layout.addView(targetSpinner)
         layout.addView(promptInput)
 
@@ -423,14 +362,15 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 val t = targetSpinner.selectedItem.toString()
                 val p = promptInput.text.toString().trim()
                 executor.openOtherAi(t, p)
-                Toast.makeText(this, "$t खुल रहा है (प्रॉम्प्ट कॉपी हो गया)", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Opening $t (prompt copied)", Toast.LENGTH_SHORT).show()
             }
             .setNegativeButton("Cancel", null)
             .show()
     }
 
-    private fun sendMessage(text: String) {
-        appendChat("\nआप: $text")
+    private fun sendMessage(text: String, imageBase64: String? = null) {
+        resetIdleCheck()
+        appendChat("\nYou: $text")
         val prefs = getSharedPreferences("jarvis_prefs", MODE_PRIVATE)
         val apiKey = prefs.getString("api_key", "") ?: ""
         val lang = spinnerLang.selectedItem.toString()
@@ -438,11 +378,12 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         hologramView.hudState = JarvisHologramView.HudState.THINKING
         CoroutineScope(Dispatchers.Main).launch {
-            val reply = gemini.ask(apiKey, text, lang, persona)
+            val reply = gemini.ask(apiKey, text, lang, persona, imageBase64)
             extractCodeBlock(reply)?.let { lastCodeBlock = it }
             val displayReply = reply.replace("```", "")
-            appendChat("\nआलिया: $displayReply")
-            tvHomePreview.text = "आलिया: $displayReply"
+            appendChat("\nAlya: $displayReply")
+            tvHomePreview.text = "Alya: $displayReply"
+            refreshHudStatus()
             speak(reply, lang, persona)
         }
     }
@@ -464,25 +405,29 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private fun speak(text: String, lang: String, persona: String) {
         val spokenOnly = text
-            .replace(Regex("```[\\s\\S]*?```"), " मैंने कोड स्क्रीन पर लिख दिया है। आप Copy Code या Share Code बटन से उपयोग कर सकते हैं। ")
-            .replace("*", "")
-            .replace("#", "")
-            .replace("`", "")
+            .replace(Regex("```[\\s\\S]*?```"), " I have written the code on screen. You can copy or share it. ")
+            .replace("*", "").replace("#", "").replace("`", "")
         tts.language = Locale.forLanguageTag(lang)
-        val isExcited = spokenOnly.contains("!") || spokenOnly.contains("वाह") || spokenOnly.contains("बिल्कुल")
         val basePitch = if (persona.contains("Female")) 1.18f else 0.88f
-        tts.setPitch(if (isExcited) basePitch + 0.06f else basePitch)
-        tts.setSpeechRate(if (isExcited) 1.04f else 0.96f)
+        when (gemini.currentMood) {
+            "ANGRY" -> { tts.setPitch(basePitch - 0.08f); tts.setSpeechRate(1.06f) }
+            "HAPPY" -> { tts.setPitch(basePitch + 0.06f); tts.setSpeechRate(1.03f) }
+            else -> { tts.setPitch(basePitch); tts.setSpeechRate(0.96f) }
+        }
         tts.speak(spokenOnly.take(600), TextToSpeech.QUEUE_FLUSH, null, "alya_utt")
     }
 
     override fun onInit(status: Int) {
         tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-            override fun onStart(utteranceId: String?) { runOnUiThread { hologramView.hudState = JarvisHologramView.HudState.THINKING } }
+            override fun onStart(utteranceId: String?) {
+                runOnUiThread {
+                    hologramView.hudState = if (gemini.currentMood == "ANGRY") JarvisHologramView.HudState.ANGRY else JarvisHologramView.HudState.THINKING
+                }
+            }
             override fun onDone(utteranceId: String?) {
                 runOnUiThread {
-                    hologramView.hudState = JarvisHologramView.HudState.IDLE
-                    if (autoMicEnabled) mainHandler.postDelayed({ startContinuousListening() }, 450)
+                    hologramView.hudState = if (gemini.currentMood == "ANGRY") JarvisHologramView.HudState.ANGRY else JarvisHologramView.HudState.IDLE
+                    if (autoReplyMic) mainHandler.postDelayed({ startSingleListen() }, 350)
                 }
             }
             override fun onError(utteranceId: String?) { runOnUiThread { hologramView.hudState = JarvisHologramView.HudState.IDLE } }

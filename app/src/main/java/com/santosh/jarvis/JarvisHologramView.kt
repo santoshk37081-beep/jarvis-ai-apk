@@ -16,31 +16,16 @@ class JarvisHologramView @JvmOverloads constructor(
     attrs: AttributeSet? = null
 ) : View(context, attrs) {
 
-    enum class HudState { IDLE, LISTENING, THINKING }
+    enum class HudState { IDLE, LISTENING, THINKING, ANGRY }
 
     var hudState: HudState = HudState.IDLE
     private var angle = 0f
 
-    private val ringPaint1 = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = 4.5f
-    }
-    private val ringPaint2 = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = 3f
-    }
-    private val ringPaint3 = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = 2f
-    }
-    private val corePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.FILL
-    }
-    private val wavePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = 3.5f
-        strokeCap = Paint.Cap.ROUND
-    }
+    private val ringPaint1 = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 4.5f }
+    private val ringPaint2 = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 3f }
+    private val ringPaint3 = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2f }
+    private val corePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val wavePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 3.5f; strokeCap = Paint.Cap.ROUND }
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         textSize = 21f
@@ -49,26 +34,15 @@ class JarvisHologramView @JvmOverloads constructor(
     }
 
     private val rect = RectF()
-
     private val animator = ValueAnimator.ofFloat(0f, 360f).apply {
         duration = 6000L
         repeatCount = ValueAnimator.INFINITE
         interpolator = LinearInterpolator()
-        addUpdateListener {
-            angle = it.animatedValue as Float
-            invalidate()
-        }
+        addUpdateListener { angle = it.animatedValue as Float; invalidate() }
     }
 
-    override fun onAttachedToWindow() {
-        super.onAttachedToWindow()
-        animator.start()
-    }
-
-    override fun onDetachedFromWindow() {
-        animator.cancel()
-        super.onDetachedFromWindow()
-    }
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); animator.start() }
+    override fun onDetachedFromWindow() { animator.cancel(); super.onDetachedFromWindow() }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
@@ -80,6 +54,7 @@ class JarvisHologramView @JvmOverloads constructor(
             HudState.IDLE -> Triple("#A855F7", "#38BDF8", "#E9D5FF")
             HudState.LISTENING -> Triple("#10B981", "#34D399", "#A7F3D0")
             HudState.THINKING -> Triple("#38BDF8", "#C084FC", "#BAE6FD")
+            HudState.ANGRY -> Triple("#EF4444", "#F97316", "#FECACA")
         }
 
         ringPaint1.color = Color.parseColor(primary)
@@ -92,16 +67,13 @@ class JarvisHologramView @JvmOverloads constructor(
             HudState.IDLE -> 1f
             HudState.LISTENING -> 2.8f
             HudState.THINKING -> 2.2f
+            HudState.ANGRY -> 3.4f
         }
         val pulse = 1f + 0.08f * sin(Math.toRadians((angle * 4f).toDouble())).toFloat()
 
         corePaint.shader = RadialGradient(
             cx, cy, maxR * 0.65f * pulse,
-            intArrayOf(
-                Color.parseColor(glow),
-                Color.parseColor(secondary),
-                Color.TRANSPARENT
-            ),
+            intArrayOf(Color.parseColor(glow), Color.parseColor(secondary), Color.TRANSPARENT),
             floatArrayOf(0f, 0.45f, 1f),
             Shader.TileMode.CLAMP
         )
@@ -120,19 +92,17 @@ class JarvisHologramView @JvmOverloads constructor(
 
         for (k in 0 until 2) {
             val orbRad = Math.toRadians((angle * 1.8f * speed + k * 180f).toDouble())
-            val ox = cx + r2 * cos(orbRad).toFloat()
-            val oy = cy + r2 * sin(orbRad).toFloat()
-            canvas.drawCircle(ox, oy, 4.5f, ringPaint3)
+            canvas.drawCircle(cx + r2 * cos(orbRad).toFloat(), cy + r2 * sin(orbRad).toFloat(), 4.5f, ringPaint3)
         }
 
         val r3 = maxR * 0.56f
         for (i in 0 until 12) {
             val rad = Math.toRadians((i * 30f + angle * 0.8f).toDouble())
-            val x1 = cx + (r3 - 5f) * cos(rad).toFloat()
-            val y1 = cy + (r3 - 5f) * sin(rad).toFloat()
-            val x2 = cx + (r3 + 5f) * cos(rad).toFloat()
-            val y2 = cy + (r3 + 5f) * sin(rad).toFloat()
-            canvas.drawLine(x1, y1, x2, y2, ringPaint3)
+            canvas.drawLine(
+                cx + (r3 - 5f) * cos(rad).toFloat(), cy + (r3 - 5f) * sin(rad).toFloat(),
+                cx + (r3 + 5f) * cos(rad).toFloat(), cy + (r3 + 5f) * sin(rad).toFloat(),
+                ringPaint3
+            )
         }
 
         canvas.drawText("ALYA", cx, cy + 7f, textPaint)

@@ -1,6 +1,10 @@
 package com.santosh.jarvis
 
 import android.accessibilityservice.AccessibilityService
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.os.Build
 import android.os.Bundle
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -11,19 +15,10 @@ class JarvisAccessibilityService : AccessibilityService() {
         var instance: JarvisAccessibilityService? = null
     }
 
-    override fun onServiceConnected() {
-        super.onServiceConnected()
-        instance = this
-    }
-
+    override fun onServiceConnected() { super.onServiceConnected(); instance = this }
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
-
     override fun onInterrupt() {}
-
-    override fun onDestroy() {
-        super.onDestroy()
-        instance = null
-    }
+    override fun onDestroy() { super.onDestroy(); instance = null }
 
     fun goHome(): Boolean = performGlobalAction(GLOBAL_ACTION_HOME)
     fun goBack(): Boolean = performGlobalAction(GLOBAL_ACTION_BACK)
@@ -34,9 +29,7 @@ class JarvisAccessibilityService : AccessibilityService() {
         val list = mutableListOf<AccessibilityNodeInfo>()
         rootInActiveWindow?.let { list.add(it) }
         try {
-            for (w in windows) {
-                w.root?.let { if (!list.contains(it)) list.add(it) }
-            }
+            for (w in windows) w.root?.let { if (!list.contains(it)) list.add(it) }
         } catch (_: Exception) {}
         return list
     }
@@ -78,6 +71,12 @@ class JarvisAccessibilityService : AccessibilityService() {
                     putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
                 }
                 if (editable.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)) return true
+                // Fallback: Clipboard Paste
+                try {
+                    val cb = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    cb.setPrimaryClip(ClipData.newPlainText("Alya Input", text))
+                    if (editable.performAction(AccessibilityNodeInfo.ACTION_PASTE)) return true
+                } catch (_: Exception) {}
             }
         }
         return false
@@ -86,9 +85,16 @@ class JarvisAccessibilityService : AccessibilityService() {
     fun typeAndSend(text: String): Boolean {
         if (!typeText(text)) return false
         try { Thread.sleep(150) } catch (_: Exception) {}
-        val sendLabels = listOf("send", "भेजें", "post")
-        for (label in sendLabels) {
+        for (label in listOf("send", "भेजें", "post", "search")) {
             if (clickByText(label)) return true
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            for (root in allRoots()) {
+                val editable = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: findFirstEditable(root)
+                if (editable != null && editable.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)) {
+                    return true
+                }
+            }
         }
         return false
     }
