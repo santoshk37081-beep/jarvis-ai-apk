@@ -48,7 +48,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="ALYA // PERSONAL v2.0"
+                    android:text="ALYA // PERSONAL v3.0"
                     android:textColor="#F8FAFC"
                     android:textSize="14sp"
                     android:textStyle="bold" />
@@ -118,7 +118,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="TAP CORE TO TALK • 16 DEEP EMOTIONS"
+                            android:text="TAP CORE TO TALK • 52+ EXTREME EMOTIONS"
                             android:textColor="#94A3B8"
                             android:textSize="11sp" />
 
@@ -215,7 +215,7 @@
                                 android:clickable="true"
                                 android:focusable="true"
                                 android:gravity="center"
-                                android:text="16 Emotions"
+                                android:text="52+ Emotions"
                                 android:textColor="#F472B6"
                                 android:textSize="11sp" />
 
@@ -276,7 +276,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="नमस्ते संतोष! ALYA Personal v2 तैयार है — अब मैं कैमरा से देख सकती हूँ, लाइव टाइपिंग व कोडिंग कर सकती हूँ और 16 गहरे इमोशन महसूस कर सकती हूँ।"
+                            android:text="नमस्ते संतोष! ALYA Personal v3 तैयार है — अब मैं कैमरा से देख सकती हूँ, लाइव टाइपिंग व कोडिंग कर सकती हूँ और 16 गहरे इमोशन महसूस कर सकती हूँ।"
                             android:textColor="#F8FAFC"
                             android:textSize="13sp" />
                     </LinearLayout>

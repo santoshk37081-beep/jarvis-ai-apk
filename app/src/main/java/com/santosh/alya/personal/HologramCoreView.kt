@@ -80,31 +80,35 @@ class HologramCoreView @JvmOverloads constructor(
 
     private fun updateColors() {
         when (currentMood) {
-            "ANGRY", "HURT" -> {
+            "ANGRY", "FURIOUS", "HURT" -> {
                 activePrimary = Color.parseColor("#EF4444")
                 activeSecondary = Color.parseColor("#F97316")
             }
-            "LOVE", "ROMANTIC", "CARING" -> {
+            "JEALOUS", "POSSESSIVE", "SULKING" -> {
+                activePrimary = Color.parseColor("#F59E0B")
+                activeSecondary = Color.parseColor("#DC2626")
+            }
+            "LOVE", "PURE_LOVE", "DEVOTED", "ROMANTIC", "PASSIONATE", "AFFECTIONATE", "CARING", "DEEPLY_CARING", "MOTHERLY" -> {
                 activePrimary = Color.parseColor("#FB7185")
                 activeSecondary = Color.parseColor("#EC4899")
             }
-            "PLAYFUL", "TEASING", "EXCITED" -> {
+            "FLIRTY", "PLAYFUL", "MISCHIEVOUS", "TEASING", "SARCASTIC", "EXCITED", "HYPER", "THRILLED", "ECSTATIC", "OVERJOYED" -> {
                 activePrimary = Color.parseColor("#F472B6")
                 activeSecondary = Color.parseColor("#A855F7")
             }
-            "SHY" -> {
+            "SHY", "BLUSHING", "TIMID", "TOUCHED", "EMOTIONAL" -> {
                 activePrimary = Color.parseColor("#E879F9")
                 activeSecondary = Color.parseColor("#818CF8")
             }
-            "PROTECTIVE", "MOTIVATING", "PROUD" -> {
+            "PROTECTIVE", "FIERCE", "MOTIVATING", "INSPIRING", "PROUD", "ADMIRING" -> {
                 activePrimary = Color.parseColor("#38BDF8")
                 activeSecondary = Color.parseColor("#2563EB")
             }
-            "SAD", "WORRIED" -> {
+            "SAD", "HEARTBROKEN", "WORRIED", "ANXIOUS", "MISSING_YOU", "LONELY" -> {
                 activePrimary = Color.parseColor("#60A5FA")
                 activeSecondary = Color.parseColor("#475569")
             }
-            "CURIOUS" -> {
+            "CURIOUS", "FASCINATED", "SHOCKED", "PEACEFUL", "CALM", "DREAMY", "NOSTALGIC", "GRATEFUL", "BLISSFUL" -> {
                 activePrimary = Color.parseColor("#34D399")
                 activeSecondary = Color.parseColor("#22D3EE")
             }

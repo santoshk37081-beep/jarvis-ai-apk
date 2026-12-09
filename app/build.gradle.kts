@@ -11,12 +11,27 @@ android {
         applicationId = "com.santosh.alya.personal"
         minSdk = 26
         targetSdk = 34
-        versionCode = 2
-        versionName = "2.0-Personal"
+        versionCode = 3
+        versionName = "3.0-Personal"
+    }
+
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("alya_personal.keystore")
+            storePassword = "alya1234"
+            keyAlias = "alyapersonal"
+            keyPassword = "alya1234"
+        }
     }
 
     buildTypes {
-        release { isMinifyEnabled = false }
+        getByName("debug") {
+            signingConfig = signingConfigs.getByName("debug")
+        }
+        release {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("debug")
+        }
     }
 
     compileOptions {

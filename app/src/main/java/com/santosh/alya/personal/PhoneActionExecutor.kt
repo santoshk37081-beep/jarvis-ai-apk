@@ -36,6 +36,7 @@ class PhoneActionExecutor(private val context: Context) {
     fun openOtherAiAndType(aiName: String, prompt: String, sendAfter: Boolean): String {
         val lower = aiName.lowercase()
         val pkg = when {
+            lower.contains("gemini") || lower.contains("bard") -> "com.google.android.apps.bard"
             lower.contains("chatgpt") || lower.contains("gpt") -> "com.openai.chatgpt"
             lower.contains("claude") -> "com.anthropic.claude"
             lower.contains("perplexity") -> "ai.perplexity.app.android"

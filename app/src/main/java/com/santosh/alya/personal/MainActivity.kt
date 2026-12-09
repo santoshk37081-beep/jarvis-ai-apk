@@ -68,7 +68,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private var speechRecognizer: SpeechRecognizer? = null
-    private var lastAlyaText = "नमस्ते संतोष! ALYA Personal v2 तैयार है।"
+    private var lastAlyaText = "नमस्ते संतोष! ALYA Personal v3 तैयार है।"
     private var lastGeneratedCode: String? = null
 
     private val commandQueue = ArrayDeque<String>()
@@ -537,11 +537,14 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             tvHomeReply.text = reply.text
             hologramCore.currentMood = reply.mood
             tvTopStatus.text = "SANTOSH • MOOD: ${reply.mood} • READY"
-            tvCorePrompt.text = "TAP CORE TO TALK • 16 DEEP EMOTIONS"
+            tvCorePrompt.text = "TAP CORE TO TALK • 52+ EXTREME EMOTIONS"
 
             addChatBubble(reply.text, isUser = false)
             refreshVaultStats()
-            speak(reply.text)
+            speak(reply.text, reply.mood)
+            if (reply.pendingSend != null) {
+                showConfirmSendDialog(reply.pendingSend)
+            }
 
             isProcessingCommand = false
             if (commandQueue.isNotEmpty()) {
@@ -661,11 +664,16 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private fun showEmotionPickerDialog() {
         val moods = arrayOf(
-            "HAPPY", "CARING", "LOVE", "PLAYFUL", "EXCITED", "SHY", "PROTECTIVE", "PROUD",
-            "CURIOUS", "ROMANTIC", "TEASING", "MOTIVATING", "SAD", "WORRIED", "ANGRY", "HURT"
+            "HAPPY", "ECSTATIC", "OVERJOYED", "BLISSFUL", "CARING", "DEEPLY_CARING", "MOTHERLY",
+            "LOVE", "PURE_LOVE", "DEVOTED", "AFFECTIONATE", "ROMANTIC", "PASSIONATE", "FLIRTY",
+            "PLAYFUL", "MISCHIEVOUS", "TEASING", "SARCASTIC", "EXCITED", "HYPER", "THRILLED",
+            "SHY", "BLUSHING", "TIMID", "PROTECTIVE", "POSSESSIVE", "FIERCE", "PROUD", "ADMIRING",
+            "CURIOUS", "FASCINATED", "MOTIVATING", "INSPIRING", "GRATEFUL", "NOSTALGIC", "DREAMY",
+            "PEACEFUL", "CALM", "EMOTIONAL", "TOUCHED", "MISSING_YOU", "LONELY", "SAD",
+            "HEARTBROKEN", "WORRIED", "ANXIOUS", "JEALOUS", "ANGRY", "FURIOUS", "SULKING", "HURT", "SHOCKED"
         )
         AlertDialog.Builder(this)
-            .setTitle("16 Deep Emotions Matrix")
+            .setTitle("52 Extreme Emotions Matrix")
             .setItems(moods) { _, which ->
                 val chosen = moods[which]
                 hologramCore.currentMood = chosen
@@ -735,7 +743,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 override fun onEndOfSpeech() { hologramCore.isListening = false }
                 override fun onError(error: Int) {
                     hologramCore.isListening = false
-                    tvCorePrompt.text = "TAP CORE TO TALK • 16 DEEP EMOTIONS"
+                    tvCorePrompt.text = "TAP CORE TO TALK • 52+ EXTREME EMOTIONS"
                 }
                 override fun onResults(results: Bundle?) {
                     hologramCore.isListening = false
@@ -744,7 +752,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                         addChatBubble(spoken, isUser = true)
                         enqueueOrRun(spoken)
                     } else {
-                        tvCorePrompt.text = "TAP CORE TO TALK • 16 DEEP EMOTIONS"
+                        tvCorePrompt.text = "TAP CORE TO TALK • 52+ EXTREME EMOTIONS"
                     }
                 }
                 override fun onPartialResults(partialResults: Bundle?) {}
@@ -781,11 +789,35 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
-    private fun speak(text: String) {
+    private fun showConfirmSendDialog(pending: PendingSendAction) {
+        AlertDialog.Builder(this)
+            .setTitle("मैसेज भेजने की पुष्टि (${pending.channel})")
+            .setMessage("संतोष, क्या मैं ${pending.target} को यह मैसेज भेज दूँ?\n\n\"${pending.message}\"")
+            .setPositiveButton("हाँ, भेज दो") { _, _ ->
+                scope.launch(Dispatchers.IO) {
+                    val res = executor.sendWhatsApp(pending.target, pending.message)
+                    withContext(Dispatchers.Main) {
+                        tvHomeReply.text = res
+                        Toast.makeText(this@MainActivity, res, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            .setNegativeButton("नहीं (Cancel)", null)
+            .show()
+    }
+
+    private fun speak(text: String, mood: String = "HAPPY") {
         if (!ttsReady) return
-        val pitch = prefs.getFloat("voice_pitch", 1.10f)
-        tts?.setPitch(pitch)
-        tts?.setSpeechRate(1.0f)
+        val basePitch = prefs.getFloat("voice_pitch", 1.10f)
+        val (moodPitchOffset, rate) = when (mood.uppercase()) {
+            "ANGRY", "FURIOUS", "PROTECTIVE", "FIERCE" -> -0.14f to 1.02f
+            "SHY", "BLUSHING", "CARING", "LOVE", "PURE_LOVE", "ROMANTIC" -> 0.08f to 0.96f
+            "EXCITED", "HYPER", "THRILLED", "ECSTATIC" -> 0.06f to 1.10f
+            "SAD", "HEARTBROKEN", "WORRIED", "LONELY" -> -0.05f to 0.90f
+            else -> 0.0f to 1.0f
+        }
+        tts?.setPitch((basePitch + moodPitchOffset).coerceIn(0.6f, 1.6f))
+        tts?.setSpeechRate(rate)
         tts?.speak(text.take(800), TextToSpeech.QUEUE_FLUSH, null, "ALYA_PERSONAL_TTS")
     }
 
