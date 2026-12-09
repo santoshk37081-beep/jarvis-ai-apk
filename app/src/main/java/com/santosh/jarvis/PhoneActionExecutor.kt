@@ -363,7 +363,7 @@ class PhoneActionExecutor(private val context: Context) {
     }
 
     fun screenAction(action: String, text: String = ""): JSONObject {
-        val svc = JarvisAccessibilityService.instance ?: return JSONObject().put("status", "error", ).put("message", "Accessibility OFF")
+        val svc = JarvisAccessibilityService.instance ?: return JSONObject().put("status", "error").put("message", "Accessibility OFF")
         val ok = when (action.lowercase()) {
             "home" -> svc.goHome()
             "back" -> svc.goBack()

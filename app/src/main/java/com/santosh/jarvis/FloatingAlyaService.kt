@@ -54,7 +54,7 @@ class FloatingAlyaService : Service() {
 
         val avatar = ImageView(this).apply {
             layoutParams = LinearLayout.LayoutParams(146, 146)
-            setImageResource(R.drawable.alya_avatar)
+            setImageResource(R.drawable.classic_orb_inner)
             setBackgroundResource(R.drawable.avatar_ring_bg)
             setPadding(8, 8, 8, 8)
             scaleType = ImageView.ScaleType.CENTER_CROP

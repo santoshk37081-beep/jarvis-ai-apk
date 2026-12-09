@@ -310,7 +310,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         if (!isUser) {
             val avatar = ImageView(this).apply {
                 layoutParams = LinearLayout.LayoutParams(68, 68).apply { rightMargin = 14 }
-                setImageResource(R.drawable.alya_avatar); setBackgroundResource(R.drawable.avatar_ring_bg); setPadding(4, 4, 4, 4); scaleType = ImageView.ScaleType.CENTER_CROP
+                setImageResource(R.drawable.classic_orb_inner); setBackgroundResource(R.drawable.avatar_ring_bg); setPadding(4, 4, 4, 4); scaleType = ImageView.ScaleType.CENTER_CROP
             }
             row.addView(avatar)
         }

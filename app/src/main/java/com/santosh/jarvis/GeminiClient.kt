@@ -111,7 +111,7 @@ class GeminiClient(context: Context, private val executor: PhoneActionExecutor) 
         if (apiKey.isBlank()) return@withContext "Please set your Gemini API Key in Settings first."
 
         val now = SimpleDateFormat("EEEE, dd MMM yyyy, hh:mm a", Locale.getDefault()).format(Date())
-        val recalled = db.searchRelevant(userText, 6)
+        val recalled = db.searchRelevantMemories(userText)
         val userName = appContext.getSharedPreferences("jarvis_prefs", Context.MODE_PRIVATE).getString("user_name", "Friend")?.ifBlank { "Friend" } ?: "Friend"
         val systemPrompt = "You are ALYA AI, $userName's warm, expressive, loyal anime AI companion and phone controller. Always address the user as $userName (never assume any other name). " +
             "Personality mode: $personalityMode. Current time: $now. Language: $languageCode. " +
@@ -166,8 +166,8 @@ class GeminiClient(context: Context, private val executor: PhoneActionExecutor) 
                     currentMood = moodMatch.groupValues[1].uppercase()
                     finalReply = finalReply.removeRange(moodMatch.range).trim()
                 }
-                db.saveTurn("user", userText)
-                db.saveTurn("model", finalReply)
+                db.addTurn("user", userText)
+                db.addTurn("model", finalReply)
                 return@withContext finalReply
             }
 
