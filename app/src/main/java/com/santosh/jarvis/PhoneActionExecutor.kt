@@ -5,12 +5,20 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.hardware.camera2.CameraManager
+import android.media.AudioManager
 import android.net.Uri
 import android.os.BatteryManager
 import android.provider.AlarmClock
+import android.provider.ContactsContract
+import android.provider.MediaStore
+import android.provider.Settings
 import android.telephony.SmsManager
 import androidx.core.content.ContextCompat
+import org.json.JSONArray
 import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class PhoneActionExecutor(private val context: Context) {
 
@@ -27,11 +35,46 @@ class PhoneActionExecutor(private val context: Context) {
 
     fun getMemorySummary(): String = prefs.getString("memories", "{}") ?: "{}"
 
-    fun getBatteryInfo(): JSONObject {
+    fun clearMemories() {
+        prefs.edit().remove("memories").apply()
+    }
+
+    fun findContact(query: String): JSONObject {
+        val hasPerm = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
+        if (!hasPerm) return JSONObject().put("status", "contacts_permission_missing")
+
+        val results = JSONArray()
+        val cursor = context.contentResolver.query(
+            ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+            arrayOf(
+                ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                ContactsContract.CommonDataKinds.Phone.NUMBER
+            ),
+            "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} LIKE ?",
+            arrayOf("%$query%"),
+            null
+        )
+        cursor?.use {
+            while (it.moveToNext() && results.length() < 5) {
+                val name = it.getString(0) ?: ""
+                val num = it.getString(1) ?: ""
+                results.put(JSONObject().put("name", name).put("number", num))
+            }
+        }
+        return JSONObject().put("matches", results)
+    }
+
+    fun getDeviceStatus(): JSONObject {
         val bm = context.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
         val level = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
         val charging = bm.isCharging
-        return JSONObject().put("battery_percent", level).put("is_charging", charging)
+        val now = SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault()).format(Date())
+        return JSONObject()
+            .put("battery_percent", level)
+            .put("is_charging", charging)
+            .put("torch_on", torchOn)
+            .put("accessibility_enabled", JarvisAccessibilityService.instance != null)
+            .put("current_time", now)
     }
 
     fun toggleFlashlight(turnOn: Boolean): JSONObject {
@@ -44,6 +87,45 @@ class PhoneActionExecutor(private val context: Context) {
         } catch (e: Exception) {
             JSONObject().put("status", "error").put("message", e.message)
         }
+    }
+
+    fun adjustVolume(action: String): JSONObject {
+        val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        when (action.lowercase()) {
+            "up" -> am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI)
+            "down" -> am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI)
+            "mute" -> am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_MUTE, AudioManager.FLAG_SHOW_UI)
+            "unmute" -> am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, AudioManager.FLAG_SHOW_UI)
+            "max" -> {
+                val maxVol = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                am.setStreamVolume(AudioManager.STREAM_MUSIC, maxVol, AudioManager.FLAG_SHOW_UI)
+            }
+        }
+        val current = am.getStreamVolume(AudioManager.STREAM_MUSIC)
+        return JSONObject().put("status", "volume_updated").put("level", current)
+    }
+
+    fun openCamera(): JSONObject {
+        val intent = Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        }
+        context.startActivity(intent)
+        return JSONObject().put("status", "camera_opened")
+    }
+
+    fun openSystemSettings(section: String): JSONObject {
+        val act = when (section.lowercase()) {
+            "wifi" -> Settings.ACTION_WIFI_SETTINGS
+            "bluetooth" -> Settings.ACTION_BLUETOOTH_SETTINGS
+            "display" -> Settings.ACTION_DISPLAY_SETTINGS
+            "sound" -> Settings.ACTION_SOUND_SETTINGS
+            "battery" -> Intent.ACTION_POWER_USAGE_SUMMARY
+            "accessibility" -> Settings.ACTION_ACCESSIBILITY_SETTINGS
+            else -> Settings.ACTION_SETTINGS
+        }
+        val intent = Intent(act).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
+        context.startActivity(intent)
+        return JSONObject().put("status", "opened_settings").put("section", section)
     }
 
     fun makeCall(number: String): JSONObject {
@@ -90,14 +172,6 @@ class PhoneActionExecutor(private val context: Context) {
         return JSONObject().put("status", "searched_youtube").put("query", query)
     }
 
-    fun openMaps(place: String): JSONObject {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(place))).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK
-        }
-        context.startActivity(intent)
-        return JSONObject().put("status", "opened_maps").put("place", place)
-    }
-
     fun webSearch(query: String): JSONObject {
         val url = "https://www.google.com/search?q=" + Uri.encode(query)
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
@@ -107,15 +181,12 @@ class PhoneActionExecutor(private val context: Context) {
         return JSONObject().put("status", "searched_web").put("query", query)
     }
 
-    fun setTimer(seconds: Int, message: String): JSONObject {
-        val intent = Intent(AlarmClock.ACTION_SET_TIMER).apply {
-            putExtra(AlarmClock.EXTRA_LENGTH, seconds)
-            putExtra(AlarmClock.EXTRA_MESSAGE, message)
-            putExtra(AlarmClock.EXTRA_SKIP_UI, true)
+    fun openMaps(place: String): JSONObject {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(place))).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK
         }
         context.startActivity(intent)
-        return JSONObject().put("status", "timer_set").put("seconds", seconds)
+        return JSONObject().put("status", "opened_maps").put("place", place)
     }
 
     fun setAlarm(hour: Int, minute: Int, label: String): JSONObject {
@@ -130,10 +201,21 @@ class PhoneActionExecutor(private val context: Context) {
         return JSONObject().put("status", "alarm_set").put("hour", hour).put("minute", minute)
     }
 
+    fun setTimer(seconds: Int, message: String): JSONObject {
+        val intent = Intent(AlarmClock.ACTION_SET_TIMER).apply {
+            putExtra(AlarmClock.EXTRA_LENGTH, seconds)
+            putExtra(AlarmClock.EXTRA_MESSAGE, message)
+            putExtra(AlarmClock.EXTRA_SKIP_UI, true)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        }
+        context.startActivity(intent)
+        return JSONObject().put("status", "timer_set").put("seconds", seconds)
+    }
+
     fun openApp(appName: String): JSONObject {
         val pm = context.packageManager
         val apps = pm.getInstalledApplications(PackageManager.GET_META_DATA)
-        val target = appName.lowercase()
+        val target = appName.lowercase().trim()
         for (app in apps) {
             val label = pm.getApplicationLabel(app).toString().lowercase()
             if (label.contains(target) || app.packageName.lowercase().contains(target)) {

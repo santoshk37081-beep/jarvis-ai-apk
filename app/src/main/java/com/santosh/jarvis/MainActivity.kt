@@ -40,7 +40,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private val personas = listOf("Male Voice", "Female Voice")
 
     private val speechLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
-        hologramView.isActiveMode = false
+        hologramView.hudState = JarvisHologramView.HudState.IDLE
         val matches = res.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
         val spoken = matches?.firstOrNull()
         if (!spoken.isNullOrBlank()) sendMessage(spoken)
@@ -71,6 +71,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         hologramView.setOnClickListener { startVoiceInput() }
         findViewById<Button>(R.id.btnMic).setOnClickListener { startVoiceInput() }
         findViewById<Button>(R.id.btnSettings).setOnClickListener { showApiKeyDialog() }
+        findViewById<Button>(R.id.btnMemory).setOnClickListener { showMemoryDialog() }
         findViewById<Button>(R.id.btnAccessibility).setOnClickListener {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
@@ -82,24 +83,41 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             }
         }
 
-        findViewById<Button>(R.id.btnQuickTorch).setOnClickListener {
-            val next = !executor.torchOn
-            executor.toggleFlashlight(next)
-            appendChat("\nजार्विस: टॉर्च ${if (next) "ऑन" else "ऑफ"} कर दिया है।")
-        }
-        findViewById<Button>(R.id.btnQuickBattery).setOnClickListener { sendMessage("मेरे फोन की बैटरी कितनी है?") }
-        findViewById<Button>(R.id.btnQuickYoutube).setOnClickListener { sendMessage("YouTube पर ट्रेंडिंग हिंदी गाने सर्च करो") }
         findViewById<Button>(R.id.btnQuickCode).setOnClickListener { showCodeStudioDialog() }
         findViewById<Button>(R.id.btnQuickCopyCode).setOnClickListener {
             if (lastCodeBlock.isBlank()) {
                 Toast.makeText(this, "अभी कोई कोड नहीं बना है", Toast.LENGTH_SHORT).show()
             } else {
                 val cb = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                cb.setPrimaryClip(ClipData.newPlainText("Jarvis Code", lastCodeBlock))
+                cb.setPrimaryClip(ClipData.newPlainText("Alya Code", lastCodeBlock))
                 Toast.makeText(this, "कोड क्लिपबोर्ड पर कॉपी हो गया!", Toast.LENGTH_SHORT).show()
             }
         }
-        findViewById<Button>(R.id.btnQuickClear).setOnClickListener { tvChat.text = "J.A.R.V.I.S. HUD तैयार है।" }
+        findViewById<Button>(R.id.btnQuickShareCode).setOnClickListener {
+            if (lastCodeBlock.isBlank()) {
+                Toast.makeText(this, "शेयर करने के लिए पहले कोड बनाएँ", Toast.LENGTH_SHORT).show()
+            } else {
+                val share = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, lastCodeBlock)
+                }
+                startActivity(Intent.createChooser(share, "Share Code"))
+            }
+        }
+        findViewById<Button>(R.id.btnQuickTorch).setOnClickListener {
+            val next = !executor.torchOn
+            executor.toggleFlashlight(next)
+            appendChat("\nआलिया: टॉर्च ${if (next) "ऑन" else "ऑफ"} कर दिया है।")
+        }
+        findViewById<Button>(R.id.btnQuickBattery).setOnClickListener { sendMessage("मेरे फोन का पूरा स्टेटस और बैटरी बताओ") }
+        findViewById<Button>(R.id.btnQuickStopVoice).setOnClickListener {
+            tts.stop()
+            hologramView.hudState = JarvisHologramView.HudState.IDLE
+        }
+        findViewById<Button>(R.id.btnQuickClear).setOnClickListener {
+            gemini.clearHistory()
+            tvChat.text = "Alya AI v3.0 एडवांस तैयार है।"
+        }
     }
 
     override fun onResume() {
@@ -108,13 +126,13 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
 
     private fun refreshHudStatus() {
-        val bat = executor.getBatteryInfo().optInt("battery_percent", 0)
+        val bat = executor.getDeviceStatus().optInt("battery_percent", 0)
         val acc = if (JarvisAccessibilityService.instance != null) "ACCESS: ON" else "ACCESS: OFF"
         tvHudStatus.text = "BAT: $bat%  •  $acc"
     }
 
     private fun startVoiceInput() {
-        hologramView.isActiveMode = true
+        hologramView.hudState = JarvisHologramView.HudState.LISTENING
         val lang = spinnerLang.selectedItem.toString()
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
@@ -126,6 +144,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private fun requestRuntimePermissions() {
         val perms = arrayOf(
             Manifest.permission.RECORD_AUDIO,
+            Manifest.permission.READ_CONTACTS,
             Manifest.permission.CALL_PHONE,
             Manifest.permission.SEND_SMS,
             Manifest.permission.CAMERA
@@ -151,37 +170,17 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             .show()
     }
 
-    private fun sendMessage(text: String) {
-        appendChat("\nआप: $text")
-        val prefs = getSharedPreferences("jarvis_prefs", MODE_PRIVATE)
-        val apiKey = prefs.getString("api_key", "") ?: ""
-        val lang = spinnerLang.selectedItem.toString()
-        val persona = spinnerVoice.selectedItem.toString()
-
-        hologramView.isActiveMode = true
-        CoroutineScope(Dispatchers.Main).launch {
-            val reply = gemini.ask(apiKey, text, lang, persona)
-            extractCodeBlock(reply)?.let { lastCodeBlock = it }
-            val displayReply = reply.replace("```", "")
-            appendChat("\nजार्विस: $displayReply")
-            speak(reply, lang, persona)
-        }
-    }
-
-    private fun appendChat(line: String) {
-        tvChat.append("$line\n")
-        scrollChat.post { scrollChat.fullScroll(ScrollView.FOCUS_DOWN) }
-    }
-
-    private fun extractCodeBlock(text: String): String? {
-        val start = text.indexOf("```")
-        if (start == -1) return null
-        val afterFirst = text.indexOf('
-', start)
-        if (afterFirst == -1) return null
-        val end = text.indexOf("```", afterFirst)
-        if (end == -1) return null
-        return text.substring(afterFirst + 1, end).trim()
+    private fun showMemoryDialog() {
+        val mem = executor.getMemorySummary()
+        AlertDialog.Builder(this)
+            .setTitle("Alya AI Memory")
+            .setMessage(if (mem == "{}") "अभी कोई पर्सनल मेमोरी सेव नहीं है।" else mem)
+            .setPositiveButton("OK", null)
+            .setNeutralButton("Clear All") { _, _ ->
+                executor.clearMemories()
+                Toast.makeText(this, "सारी मेमोरी साफ हो गई", Toast.LENGTH_SHORT).show()
+            }
+            .show()
     }
 
     private fun showCodeStudioDialog() {
@@ -200,7 +199,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         layout.addView(taskInput)
 
         AlertDialog.Builder(this)
-            .setTitle("J.A.R.V.I.S. Code Studio")
+            .setTitle("Alya AI Code Studio")
             .setView(layout)
             .setPositiveButton("Generate Code") { _, _ ->
                 val codeLang = langSpinner.selectedItem.toString()
@@ -211,9 +210,41 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             .show()
     }
 
+    private fun sendMessage(text: String) {
+        appendChat("\nआप: $text")
+        val prefs = getSharedPreferences("jarvis_prefs", MODE_PRIVATE)
+        val apiKey = prefs.getString("api_key", "") ?: ""
+        val lang = spinnerLang.selectedItem.toString()
+        val persona = spinnerVoice.selectedItem.toString()
+
+        hologramView.hudState = JarvisHologramView.HudState.THINKING
+        CoroutineScope(Dispatchers.Main).launch {
+            val reply = gemini.ask(apiKey, text, lang, persona)
+            extractCodeBlock(reply)?.let { lastCodeBlock = it }
+            val displayReply = reply.replace("```", "")
+            appendChat("\nआलिया: $displayReply")
+            speak(reply, lang, persona)
+        }
+    }
+
+    private fun extractCodeBlock(text: String): String? {
+        val start = text.indexOf("```")
+        if (start == -1) return null
+        val afterFirst = text.indexOf('\n', start)
+        if (afterFirst == -1) return null
+        val end = text.indexOf("```", afterFirst)
+        if (end == -1) return null
+        return text.substring(afterFirst + 1, end).trim()
+    }
+
+    private fun appendChat(line: String) {
+        tvChat.append("$line\n")
+        scrollChat.post { scrollChat.fullScroll(ScrollView.FOCUS_DOWN) }
+    }
+
     private fun speak(text: String, lang: String, persona: String) {
         val spokenOnly = text
-            .replace(Regex("```[\s\S]*?```"), " मैंने कोड स्क्रीन पर लिख दिया है। आप Copy Code बटन से कॉपी कर सकते हैं। ")
+            .replace(Regex("```[\\s\\S]*?```"), " मैंने कोड स्क्रीन पर लिख दिया है। आप Copy Code या Share Code बटन से उपयोग कर सकते हैं। ")
             .replace("*", "")
             .replace("#", "")
             .replace("`", "")
@@ -224,9 +255,9 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     override fun onInit(status: Int) {
         tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-            override fun onStart(utteranceId: String?) { runOnUiThread { hologramView.isActiveMode = true } }
-            override fun onDone(utteranceId: String?) { runOnUiThread { hologramView.isActiveMode = false } }
-            override fun onError(utteranceId: String?) { runOnUiThread { hologramView.isActiveMode = false } }
+            override fun onStart(utteranceId: String?) { runOnUiThread { hologramView.hudState = JarvisHologramView.HudState.THINKING } }
+            override fun onDone(utteranceId: String?) { runOnUiThread { hologramView.hudState = JarvisHologramView.HudState.IDLE } }
+            override fun onError(utteranceId: String?) { runOnUiThread { hologramView.hudState = JarvisHologramView.HudState.IDLE } }
         })
     }
 

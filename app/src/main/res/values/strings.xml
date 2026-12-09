@@ -1,4 +1,4 @@
 <resources>
-    <string name="app_name">J.A.R.V.I.S. HUD</string>
-    <string name="accessibility_desc">Allows Jarvis to read screen elements, scroll, type, and perform tap/back/home actions.</string>
+    <string name="app_name">Alya AI</string>
+    <string name="accessibility_desc">Allows Alya AI to read screen elements, scroll, type, and perform tap/back/home actions.</string>
 </resources>
