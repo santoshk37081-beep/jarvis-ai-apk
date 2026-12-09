@@ -59,13 +59,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var speechRecognizer: SpeechRecognizer? = null
     private val mainHandler = Handler(Looper.getMainLooper())
 
-    private val idleCheckRunnable = Runnable {
-        val lang = spinnerLang.selectedItem.toString()
-        val msg = if (lang.startsWith("hi")) "संतोष जी, आप चुप क्यों हैं? क्या बात है, सब ठीक है ना?" else "Hey Santosh, why so quiet? Is everything alright?"
-        appendChat("\nAlya: $msg")
-        tvHomePreview.text = "Alya: $msg"
-        speak(msg, lang, spinnerVoice.selectedItem.toString())
-    }
+
 
     private val languages = listOf(
         "hi-IN", "en-IN", "en-US", "de-DE", "ja-JP", "es-ES",
@@ -114,7 +108,6 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         requestRuntimePermissions()
         refreshHudStatus()
         switchTab(0)
-        resetIdleCheck()
 
         hologramView.setOnClickListener { startSingleListen() }
         findViewById<Button>(R.id.navMicOrb).setOnClickListener { startSingleListen() }
@@ -137,6 +130,9 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         findViewById<Button>(R.id.btnSettingsMemory).setOnClickListener { showMemoryDialog() }
         findViewById<Button>(R.id.btnAccessibility).setOnClickListener {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        }
+        findViewById<Button>(R.id.btnEnableKeyboard).setOnClickListener {
+            startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
         }
 
         findViewById<LinearLayout>(R.id.cardCodeStudio).setOnClickListener { showCodeStudioDialog() }
@@ -169,6 +165,18 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             hologramView.hudState = JarvisHologramView.HudState.IDLE
         }
 
+        findViewById<Button>(R.id.btnQuickCopyCode).setOnLongClickListener {
+            if (lastCodeBlock.contains("<html", true) || lastCodeBlock.contains("<body", true)) {
+                val wv = android.webkit.WebView(this).apply {
+                    settings.javaScriptEnabled = true
+                    loadDataWithBaseURL(null, lastCodeBlock, "text/html", "utf-8", null)
+                }
+                AlertDialog.Builder(this).setTitle("Alya Live Mini-App").setView(wv).setPositiveButton("Close", null).show()
+            } else {
+                Toast.makeText(this, "Generate an HTML app to run live", Toast.LENGTH_SHORT).show()
+            }
+            true
+        }
         findViewById<Button>(R.id.btnQuickCopyCode).setOnClickListener {
             if (lastCodeBlock.isBlank()) Toast.makeText(this, "No code generated yet", Toast.LENGTH_SHORT).show()
             else {
@@ -199,10 +207,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
-    private fun resetIdleCheck() {
-        mainHandler.removeCallbacks(idleCheckRunnable)
-        mainHandler.postDelayed(idleCheckRunnable, 45000L)
-    }
+    private fun resetIdleCheck() {}
 
     private fun switchTab(idx: Int) {
         tabHome.visibility = if (idx == 0) View.VISIBLE else View.GONE
@@ -235,7 +240,6 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
 
     private fun startSingleListen() {
-        resetIdleCheck()
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             requestRuntimePermissions()
             return
@@ -369,7 +373,6 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
 
     private fun sendMessage(text: String, imageBase64: String? = null) {
-        resetIdleCheck()
         appendChat("\nYou: $text")
         val prefs = getSharedPreferences("jarvis_prefs", MODE_PRIVATE)
         val apiKey = prefs.getString("api_key", "") ?: ""

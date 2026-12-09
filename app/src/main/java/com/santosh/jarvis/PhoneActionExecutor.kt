@@ -332,6 +332,14 @@ class PhoneActionExecutor(private val context: Context) {
     }
 
     fun screenAction(action: String, text: String = ""): JSONObject {
+        if (action.equals("type", true) || action.equals("type_and_send", true)) {
+            val pressSend = action.equals("type_and_send", true)
+            val kb = AlyaKeyboardService.instance
+            if (kb != null && kb.typeDirect(text, pressSend)) {
+                logActivity("Keyboard typed: $text")
+                return JSONObject().put("status", if (pressSend) "sent" else "success").put("via", "alya_keyboard")
+            }
+        }
         val svc = JarvisAccessibilityService.instance
             ?: return JSONObject().put("status", "accessibility_disabled")
         logActivity("Screen: $action $text".trim())

@@ -458,6 +458,14 @@
                     android:text="Enable Accessibility (Screen Control)" />
 
                 <Button
+                    android:id="@+id/btnEnableKeyboard"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginBottom="8dp"
+                    android:text="Enable &amp; Switch Alya AI Keyboard" />
+
+                <Button
                     android:id="@+id/btnSettingsMemory"
                     style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="match_parent"
