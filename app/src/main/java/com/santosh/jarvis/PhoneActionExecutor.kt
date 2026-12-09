@@ -262,6 +262,20 @@ class PhoneActionExecutor(private val context: Context) {
         return JSONObject().put("status", "searched_web").put("query", query)
     }
 
+    fun shopSearch(platform: String, item: String): JSONObject {
+        val q = Uri.encode(item)
+        val url = when (platform.lowercase()) {
+            "amazon" -> "https://www.amazon.in/s?k=$q"
+            "meesho" -> "https://www.meesho.com/search?q=$q"
+            "zomato" -> "https://www.zomato.com/search?q=$q"
+            else -> "https://www.flipkart.com/search?q=$q"
+        }
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
+        context.startActivity(intent)
+        logActivity("Shopping ($platform): $item")
+        return JSONObject().put("status", "opened_shopping").put("platform", platform).put("item", item)
+    }
+
     fun openUrl(url: String): JSONObject {
         val clean = if (url.startsWith("http://") || url.startsWith("https://")) url else "https://$url"
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(clean)).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }

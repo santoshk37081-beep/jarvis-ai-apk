@@ -118,9 +118,9 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         findViewById<LinearLayout>(R.id.cardCodeStudio).setOnClickListener { showCodeStudioDialog() }
         findViewById<LinearLayout>(R.id.cardMultiAi).setOnClickListener { showMultiAiDialog() }
-        findViewById<LinearLayout>(R.id.cardWeather).setOnClickListener { sendMessage("मेरे शहर का अभी का लाइव मौसम बताओ") }
+        findViewById<LinearLayout>(R.id.cardWeather).setOnClickListener { sendMessage("Tell me the current live weather in my city") }
         findViewById<LinearLayout>(R.id.cardScreenControl).setOnClickListener {
-            sendMessage("अभी मेरी स्क्रीन पर क्या दिख रहा है और क्या कोई नया मैसेज है? पढ़कर बताओ।")
+            sendMessage("Read my current screen and tell me if there is any new message.")
         }
 
         findViewById<Button>(R.id.btnSend).setOnClickListener {
@@ -136,9 +136,11 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             autoMicEnabled = !autoMicEnabled
             btnAutoMic.text = if (autoMicEnabled) "Hey Alya: ON" else "Auto Mic: OFF"
             if (autoMicEnabled) {
-                Toast.makeText(this, "अब 'हे आलिया' बोलकर कोई भी कमांड दें", Toast.LENGTH_SHORT).show()
+                ContextCompat.startForegroundService(this, Intent(this, AlyaKeepAliveService::class.java))
+                Toast.makeText(this, "अब 'Okay Alya' या 'Hey Alya' बोलें", Toast.LENGTH_SHORT).show()
                 startContinuousListening()
             } else {
+                stopService(Intent(this, AlyaKeepAliveService::class.java))
                 stopContinuousListening()
             }
         }
@@ -147,21 +149,22 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             tts.stop()
             autoMicEnabled = false
             btnAutoMic.text = "Auto Mic: OFF"
+            stopService(Intent(this, AlyaKeepAliveService::class.java))
             stopContinuousListening()
         }
 
         findViewById<Button>(R.id.btnQuickCopyCode).setOnClickListener {
             if (lastCodeBlock.isBlank()) {
-                Toast.makeText(this, "अभी कोई कोड नहीं बना है", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "No code generated yet", Toast.LENGTH_SHORT).show()
             } else {
                 val cb = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 cb.setPrimaryClip(ClipData.newPlainText("Alya Code", lastCodeBlock))
-                Toast.makeText(this, "कोड क्लिपबोर्ड पर कॉपी हो गया!", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Code copied to clipboard!", Toast.LENGTH_SHORT).show()
             }
         }
         findViewById<Button>(R.id.btnQuickShareCode).setOnClickListener {
             if (lastCodeBlock.isBlank()) {
-                Toast.makeText(this, "शेयर करने के लिए पहले कोड बनाएँ", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Generate code first to share", Toast.LENGTH_SHORT).show()
             } else {
                 val share = Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
@@ -175,13 +178,13 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             executor.toggleFlashlight(next)
             appendChat("\nआलिया: टॉर्च ${if (next) "ऑन" else "ऑफ"} कर दिया है।")
         }
-        findViewById<Button>(R.id.btnQuickBattery).setOnClickListener { sendMessage("मेरे फोन का पूरा स्टेटस और बैटरी बताओ") }
+        findViewById<Button>(R.id.btnQuickBattery).setOnClickListener { sendMessage("Check my full phone status and battery") }
 
         findViewById<Button>(R.id.btnClearHistory).setOnClickListener {
             gemini.clearHistory()
             executor.clearActivityLog()
             refreshHistoryView()
-            Toast.makeText(this, "इतिहास साफ हो गया", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "History cleared", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -204,7 +207,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private fun refreshHistoryView() {
         val count = gemini.getHistoryCount()
         tvHistoryCount.text = "Memory: $count / 1000  •  Activity Log"
-        tvHistoryContent.text = "=== काम का लॉग ===\n${executor.getActivityLogSummary()}\n\n=== चैट इतिहास ===\n${gemini.getFormattedHistory()}"
+        tvHistoryContent.text = "=== Activity Log ===\n${executor.getActivityLogSummary()}\n\n=== Chat History ===\n${gemini.getFormattedHistory()}"
     }
 
     override fun onResume() {
@@ -228,9 +231,9 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang)
-            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 3500L)
-            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 3000L)
-            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 3000L)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 5000L)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 4500L)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 4000L)
         }
         speechLauncher.launch(intent)
     }
@@ -265,27 +268,38 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     override fun onEndOfSpeech() {}
                     override fun onError(error: Int) {
                         setBeepMute(false)
-                        if (autoMicEnabled) mainHandler.postDelayed({ startContinuousListening() }, 1100)
+                        if (autoMicEnabled) mainHandler.postDelayed({ startContinuousListening() }, 1600)
                         else hologramView.hudState = JarvisHologramView.HudState.IDLE
                     }
                     override fun onResults(results: Bundle?) {
                         setBeepMute(false)
                         val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim() ?: ""
                         val lower = spoken.lowercase()
-                        val hasWakeWord = lower.contains("alya") || lower.contains("alia") || lower.contains("आलिया") || lower.contains("हे आलिया")
+                        val wakeVariants = listOf("alya", "alia", "aliya", "aaliyah", "आलिया", "अलिया", "अलीया", "आलीया")
+                        val hasWakeWord = wakeVariants.any { lower.contains(it) }
                         if (spoken.isNotBlank() && hasWakeWord) {
-                            val cleanCmd = spoken
-                                .replace(Regex("(?i)(hey\s+)?(alya|alia)"), "")
-                                .replace("हे आलिया", "")
-                                .replace("आलिया", "")
-                                .trim()
-                                .ifBlank { spoken }
-                            sendMessage(cleanCmd)
+                            var cleanCmd = spoken
+                                .replace(Regex("(?i)(hey|okay|ok)?\s*(alya|alia|aliya|aaliyah)"), "")
+                            for (w in listOf("ओके आलिया", "हे आलिया", "आलिया", "अलिया", "अलीया", "आलीया")) {
+                                cleanCmd = cleanCmd.replace(w, "")
+                            }
+                            cleanCmd = cleanCmd.trim()
+                            if (cleanCmd.isBlank()) {
+                                val bringFront = Intent(this@MainActivity, MainActivity::class.java).apply {
+                                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+                                }
+                                startActivity(bringFront)
+                                val greet = "हाँ जी संतोष जी, बोलिए!"
+                                appendChat("\nआलिया: $greet")
+                                speak(greet, spinnerLang.selectedItem.toString(), spinnerVoice.selectedItem.toString())
+                            } else {
+                                sendMessage(cleanCmd)
+                            }
                         } else if (autoMicEnabled) {
-                            mainHandler.postDelayed({ startContinuousListening() }, 900)
+                            mainHandler.postDelayed({ startContinuousListening() }, 1400)
                         }
                     }
-                    override fun onPartialResults(partialResults: Bundle?) {}
+                    override fun onPartialResults(partialResults: Bundle?) { val p = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull(); if (!p.isNullOrBlank()) etPrompt.setText(p) }
                     override fun onEvent(eventType: Int, params: Bundle?) {}
                 })
             }
@@ -294,10 +308,10 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang)
-            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 3500L)
-            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 3000L)
-            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 3000L)
-            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 5000L)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 4500L)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 4000L)
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
         }
         try {
             setBeepMute(true)
@@ -316,13 +330,16 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
 
     private fun requestRuntimePermissions() {
-        val perms = arrayOf(
+        val perms = mutableListOf(
             Manifest.permission.RECORD_AUDIO,
             Manifest.permission.READ_CONTACTS,
             Manifest.permission.CALL_PHONE,
             Manifest.permission.SEND_SMS,
             Manifest.permission.CAMERA
         )
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            perms.add(Manifest.permission.POST_NOTIFICATIONS)
+        }
         val missing = perms.filter { ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED }
         if (missing.isNotEmpty()) ActivityCompat.requestPermissions(this, missing.toTypedArray(), 101)
     }
@@ -330,7 +347,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private fun showApiKeyDialog() {
         val prefs = getSharedPreferences("jarvis_prefs", MODE_PRIVATE)
         val input = EditText(this).apply {
-            hint = "Gemini API Key पेस्ट करें"
+            hint = "Paste Gemini API Key"
             setText(prefs.getString("api_key", ""))
         }
         AlertDialog.Builder(this)
@@ -338,7 +355,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             .setView(input)
             .setPositiveButton("Save") { _, _ ->
                 prefs.edit().putString("api_key", input.text.toString().trim()).apply()
-                Toast.makeText(this, "API Key सेव हो गई", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "API Key saved", Toast.LENGTH_SHORT).show()
             }
             .setNegativeButton("Cancel", null)
             .show()
@@ -352,7 +369,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             .setPositiveButton("OK", null)
             .setNeutralButton("Clear All") { _, _ ->
                 executor.clearMemories()
-                Toast.makeText(this, "सारी मेमोरी साफ हो गई", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "All memories cleared", Toast.LENGTH_SHORT).show()
             }
             .show()
     }
@@ -367,7 +384,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, langs)
         }
         val taskInput = EditText(this).apply {
-            hint = "क्या कोड बनाना है? (जैसे: Calculator, Login Page, App)"
+            hint = "What code to build? (e.g. Calculator, Login Page, App)"
         }
         layout.addView(langSpinner)
         layout.addView(taskInput)
@@ -394,7 +411,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, targets)
         }
         val promptInput = EditText(this).apply {
-            hint = "क्या काम या फोटो बनवाना है? (लिखें)"
+            hint = "What task or photo prompt to send?"
         }
         layout.addView(targetSpinner)
         layout.addView(promptInput)

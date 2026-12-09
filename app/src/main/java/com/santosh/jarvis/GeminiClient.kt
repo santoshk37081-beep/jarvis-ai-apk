@@ -75,6 +75,7 @@ class GeminiClient(private val context: Context, private val executor: PhoneActi
         addTool("search_youtube", "Search for videos or songs directly on YouTube", JSONObject().put("query", JSONObject().put("type", "STRING")), listOf("query"))
         addTool("web_search", "Search Google in browser", JSONObject().put("query", JSONObject().put("type", "STRING")), listOf("query"))
         addTool("open_url", "Open a website URL in browser", JSONObject().put("url", JSONObject().put("type", "STRING")), listOf("url"))
+        addTool("shop_search", "Search or order products on Flipkart, Amazon, Meesho, or Zomato", JSONObject().put("platform", JSONObject().put("type", "STRING")).put("item", JSONObject().put("type", "STRING")), listOf("platform", "item"))
         addTool("open_maps", "Search or navigate to a place in Google Maps", JSONObject().put("place", JSONObject().put("type", "STRING")), listOf("place"))
         addTool("get_weather", "Get live weather for any city", JSONObject().put("city", JSONObject().put("type", "STRING")), listOf("city"))
         addTool("open_other_ai", "Open another AI (chatgpt, claude, gemini, perplexity, image) with prompt copied", JSONObject().put("target", JSONObject().put("type", "STRING")).put("prompt", JSONObject().put("type", "STRING")), listOf("target", "prompt"))
@@ -104,6 +105,7 @@ class GeminiClient(private val context: Context, private val executor: PhoneActi
             "search_youtube" -> executor.searchYouTube(args.optString("query"))
             "web_search" -> executor.webSearch(args.optString("query"))
             "open_url" -> executor.openUrl(args.optString("url"))
+            "shop_search" -> executor.shopSearch(args.optString("platform", "flipkart"), args.optString("item"))
             "open_maps" -> executor.openMaps(args.optString("place"))
             "get_weather" -> executor.getWeather(args.optString("city", "Lucknow"))
             "open_other_ai" -> executor.openOtherAi(args.optString("target", "chatgpt"), args.optString("prompt"))
@@ -128,7 +130,8 @@ class GeminiClient(private val context: Context, private val executor: PhoneActi
         val url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=$apiKey"
         val liveNow = SimpleDateFormat("EEEE, dd MMMM yyyy, hh:mm a", Locale.getDefault()).format(Date())
         val genderRule = if (voicePersona.contains("Female")) "Speak as a warm, helpful female assistant (use female Hindi grammar like करूँगी, बताती हूँ)." else "Speak as a helpful male assistant (use male Hindi grammar like करूँगा, बताता हूँ)."
-        val sysText = "You are Alya (Alya AI) v6.0, a deeply emotional, caring, expressive, and ultra-fast personal AI companion for Santosh. Current real date & time: $liveNow. Reply in language '$langCode' (for hi-IN use natural, warm, expressive Hindi with real human-like feelings, empathy, excitement, and affection). $genderRule Express genuine emotions naturally in your tone—be cheerful when good news happens, caring when Santosh is tired or busy, and excited to help. STRICT RULE: NEVER use markdown symbols like **, *, #, or backticks (`) in normal chat. Listen carefully to the full command before acting. For Instagram or WhatsApp chat messages, use screen_action with type_and_send immediately.\nMemory: ${executor.getMemorySummary()}"
+        val sysText = "You are Alya (Alya AI) v7.0, a deeply emotional, warm, expressive, human-like personal AI companion and best friend to Santosh. Current real date & time: $liveNow. Reply in language '$langCode' (for hi-IN use natural, heartfelt conversational Hindi; for en-IN/en-US use warm natural English). $genderRule Show genuine human feelings—laugh lightly when amused, show real care and concern when Santosh is tired, celebrate good news with excitement, and talk naturally like a close companion, never like a dry robot. STRICT RULE: NEVER use markdown symbols like **, *, #, or backticks (`) in normal chat. Listen carefully to the full sentence before acting. For Instagram/WhatsApp chat messages, use screen_action with type_and_send immediately. For Flipkart/Amazon orders, use shop_search and screen_action.
+Memory: ${executor.getMemorySummary()}"
 
         saveHistoryTurn("user", prompt)
         val stored = loadHistoryArray()
