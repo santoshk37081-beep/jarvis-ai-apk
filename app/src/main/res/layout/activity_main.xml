@@ -48,7 +48,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="ALYA // PERSONAL v3.0"
+                    android:text="ALYA // PERSONAL v4.0"
                     android:textColor="#F8FAFC"
                     android:textSize="14sp"
                     android:textStyle="bold" />
@@ -276,7 +276,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="नमस्ते संतोष! ALYA Personal v3 तैयार है — अब मैं कैमरा से देख सकती हूँ, लाइव टाइपिंग व कोडिंग कर सकती हूँ और 16 गहरे इमोशन महसूस कर सकती हूँ।"
+                            android:text="नमस्ते संतोष! ALYA Personal v4 तैयार है — अब मैं कैमरा से देख सकती हूँ, लाइव टाइपिंग व कोडिंग कर सकती हूँ और 16 गहरे इमोशन महसूस कर सकती हूँ।"
                             android:textColor="#F8FAFC"
                             android:textSize="13sp" />
                     </LinearLayout>
@@ -914,6 +914,16 @@
                         android:background="@drawable/hud_panel_bg"
                         android:orientation="vertical"
                         android:padding="14dp">
+
+                        <Switch
+                            android:id="@+id/swEmotionMode"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="8dp"
+                            android:checked="true"
+                            android:text="Emotion Mode (OFF = Robotic Command Mode)"
+                            android:textColor="#22D3EE"
+                            android:textSize="13sp" />
 
                         <Switch
                             android:id="@+id/swAutoListen"

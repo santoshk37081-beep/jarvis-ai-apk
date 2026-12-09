@@ -68,7 +68,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private var speechRecognizer: SpeechRecognizer? = null
-    private var lastAlyaText = "नमस्ते संतोष! ALYA Personal v3 तैयार है।"
+    private var lastAlyaText = "नमस्ते संतोष! ALYA Personal v4 तैयार है।"
     private var lastGeneratedCode: String? = null
 
     private val commandQueue = ArrayDeque<String>()
@@ -216,6 +216,16 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             File(filesDir, "custom_wallpaper.jpg").delete()
             applySavedWallpaper()
             Toast.makeText(this, "Default Background सेट हो गया", Toast.LENGTH_SHORT).show()
+        }
+
+        val swEmotionMode = findViewById<Switch>(R.id.swEmotionMode)
+        swEmotionMode.isChecked = prefs.getBoolean("emotion_enabled", true)
+        swEmotionMode.setOnCheckedChangeListener { _, checked ->
+            prefs.edit().putBoolean("emotion_enabled", checked).apply()
+            val modeTxt = if (checked) "HAPPY" else "ROBOTIC"
+            hologramCore.currentMood = modeTxt
+            tvTopStatus.text = "SANTOSH • MOOD: $modeTxt • READY"
+            Toast.makeText(this, if (checked) "Emotion Mode ON" else "Robotic Command Mode ON", Toast.LENGTH_SHORT).show()
         }
 
         val swAutoListen = findViewById<Switch>(R.id.swAutoListen)
@@ -525,31 +535,33 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         tvCorePrompt.text = "PROCESSING FOR SANTOSH..."
         val apiKey = prefs.getString("gemini_api_key", "") ?: ""
         val creativity = prefs.getFloat("creativity", 0.78f)
+        val emotionOn = prefs.getBoolean("emotion_enabled", true)
 
         scope.launch {
-            val reply = withContext(Dispatchers.IO) {
-                gemini.askAlya(apiKey, userMsg, creativity, visionBmp)
-            }
-            lastAlyaText = reply.text
-            if (!reply.generatedCode.isNullOrBlank()) {
-                lastGeneratedCode = reply.generatedCode
-            }
-            tvHomeReply.text = reply.text
-            hologramCore.currentMood = reply.mood
-            tvTopStatus.text = "SANTOSH • MOOD: ${reply.mood} • READY"
-            tvCorePrompt.text = "TAP CORE TO TALK • 52+ EXTREME EMOTIONS"
-
-            addChatBubble(reply.text, isUser = false)
-            refreshVaultStats()
-            speak(reply.text, reply.mood)
-            if (reply.pendingSend != null) {
-                showConfirmSendDialog(reply.pendingSend)
-            }
-
-            isProcessingCommand = false
-            if (commandQueue.isNotEmpty()) {
-                val next = commandQueue.removeFirst()
-                runCommandNow(next)
+            try {
+                val reply = withContext(Dispatchers.IO) {
+                    gemini.askAlya(apiKey, userMsg, creativity, visionBmp, emotionOn)
+                }
+                lastAlyaText = reply.text
+                if (!reply.generatedCode.isNullOrBlank()) {
+                    lastGeneratedCode = reply.generatedCode
+                }
+                tvHomeReply.text = reply.text
+                hologramCore.currentMood = if (emotionOn) reply.mood else "ROBOTIC"
+                tvTopStatus.text = "SANTOSH • MOOD: ${if (emotionOn) reply.mood else "ROBOTIC"} • READY"
+                addChatBubble(reply.text, isUser = false)
+                refreshVaultStats()
+                speak(reply.text, if (emotionOn) reply.mood else "ROBOTIC")
+                if (reply.pendingSend != null) {
+                    showConfirmSendDialog(reply.pendingSend)
+                }
+            } finally {
+                tvCorePrompt.text = if (emotionOn) "TAP CORE TO TALK • 52+ EXTREME EMOTIONS" else "ROBOTIC COMMAND MODE • READY"
+                isProcessingCommand = false
+                if (commandQueue.isNotEmpty()) {
+                    val next = commandQueue.removeFirst()
+                    runCommandNow(next)
+                }
             }
         }
     }
@@ -814,6 +826,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             "SHY", "BLUSHING", "CARING", "LOVE", "PURE_LOVE", "ROMANTIC" -> 0.08f to 0.96f
             "EXCITED", "HYPER", "THRILLED", "ECSTATIC" -> 0.06f to 1.10f
             "SAD", "HEARTBROKEN", "WORRIED", "LONELY" -> -0.05f to 0.90f
+            "ROBOTIC" -> -0.15f to 1.04f
             else -> 0.0f to 1.0f
         }
         tts?.setPitch((basePitch + moodPitchOffset).coerceIn(0.6f, 1.6f))

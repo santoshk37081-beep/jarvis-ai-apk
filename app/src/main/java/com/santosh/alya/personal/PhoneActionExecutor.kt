@@ -156,8 +156,42 @@ class PhoneActionExecutor(private val context: Context) {
 
     fun openApp(appName: String): String {
         val pm = context.packageManager
+        val q = appName.trim().lowercase()
+        val knownPackages = mapOf(
+            "instagram" to "com.instagram.android",
+            "insta" to "com.instagram.android",
+            "youtube" to "com.google.android.youtube",
+            "yt" to "com.google.android.youtube",
+            "whatsapp" to "com.whatsapp",
+            "termux" to "com.termux",
+            "chatgpt" to "com.openai.chatgpt",
+            "gpt" to "com.openai.chatgpt",
+            "gemini" to "com.google.android.apps.bard",
+            "chrome" to "com.android.chrome",
+            "telegram" to "org.telegram.messenger",
+            "facebook" to "com.facebook.katana",
+            "snapchat" to "com.snapchat.android",
+            "spotify" to "com.spotify.music",
+            "play store" to "com.android.vending",
+            "maps" to "com.google.android.apps.maps",
+            "gmail" to "com.google.android.gm"
+        )
+        for ((key, pkg) in knownPackages) {
+            if (q.contains(key)) {
+                val direct = pm.getLaunchIntentForPackage(pkg)
+                if (direct != null) {
+                    direct.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    context.startActivity(direct)
+                    return "Opening $key"
+                }
+            }
+        }
+        if (q.contains("camera")) return openCameraApp()
+        if (q.contains("setting")) {
+            context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            return "Opening Settings"
+        }
         val apps = pm.getInstalledApplications(PackageManager.GET_META_DATA)
-        val q = appName.lowercase()
         for (app in apps) {
             val label = pm.getApplicationLabel(app).toString().lowercase()
             if (label.contains(q)) {
