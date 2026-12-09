@@ -11,8 +11,8 @@ android {
         applicationId = "com.santosh.alya.personal"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0-Personal"
+        versionCode = 2
+        versionName = "2.0-Personal"
     }
 
     buildTypes {

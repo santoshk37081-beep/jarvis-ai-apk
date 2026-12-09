@@ -48,7 +48,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="ALYA // PERSONAL CORE"
+                    android:text="ALYA // PERSONAL v2.0"
                     android:textColor="#F8FAFC"
                     android:textSize="14sp"
                     android:textStyle="bold" />
@@ -57,7 +57,7 @@
                     android:id="@+id/tvTopStatus"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="SANTOSH • MOOD: HAPPY • ONLINE"
+                    android:text="SANTOSH • MOOD: HAPPY • READY"
                     android:textColor="#22D3EE"
                     android:textSize="10sp" />
             </LinearLayout>
@@ -108,8 +108,8 @@
 
                         <com.santosh.alya.personal.HologramCoreView
                             android:id="@+id/hologramCore"
-                            android:layout_width="220dp"
-                            android:layout_height="220dp"
+                            android:layout_width="200dp"
+                            android:layout_height="200dp"
                             android:clickable="true"
                             android:focusable="true" />
 
@@ -118,11 +118,11 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="TAP CORE TO TALK • ROTATING 3D ENGINE"
+                            android:text="TAP CORE TO TALK • 16 DEEP EMOTIONS"
                             android:textColor="#94A3B8"
                             android:textSize="11sp" />
 
-                        <!-- RADIAL ACTION ROW 1 -->
+                        <!-- RADIAL ROW 1: Voice Talk & Camera See Me -->
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -145,7 +145,7 @@
                                 android:textStyle="bold" />
 
                             <TextView
-                                android:id="@+id/btnHudEmotion"
+                                android:id="@+id/btnHudCamera"
                                 android:layout_width="0dp"
                                 android:layout_height="40dp"
                                 android:layout_marginStart="6dp"
@@ -154,13 +154,13 @@
                                 android:clickable="true"
                                 android:focusable="true"
                                 android:gravity="center"
-                                android:text="Emotion Mood"
+                                android:text="Camera Look"
                                 android:textColor="#22D3EE"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
 
-                        <!-- RADIAL ACTION ROW 2 -->
+                        <!-- RADIAL ROW 2: Live Typing & Live Coding -->
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -168,7 +168,7 @@
                             android:orientation="horizontal">
 
                             <TextView
-                                android:id="@+id/btnHudAuto"
+                                android:id="@+id/btnHudLiveType"
                                 android:layout_width="0dp"
                                 android:layout_height="40dp"
                                 android:layout_marginEnd="6dp"
@@ -177,12 +177,13 @@
                                 android:clickable="true"
                                 android:focusable="true"
                                 android:gravity="center"
-                                android:text="Automation Hub"
-                                android:textColor="#E2E8F0"
-                                android:textSize="12sp" />
+                                android:text="Live Typing"
+                                android:textColor="#34D399"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
 
                             <TextView
-                                android:id="@+id/btnHudStopVoice"
+                                android:id="@+id/btnHudLiveCode"
                                 android:layout_width="0dp"
                                 android:layout_height="40dp"
                                 android:layout_marginStart="6dp"
@@ -191,9 +192,46 @@
                                 android:clickable="true"
                                 android:focusable="true"
                                 android:gravity="center"
-                                android:text="Stop Voice"
+                                android:text="Live Code"
+                                android:textColor="#C084FC"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <!-- RADIAL ROW 3: Emotion Mood & Floating Core -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/btnHudEmotion"
+                                android:layout_width="0dp"
+                                android:layout_height="38dp"
+                                android:layout_marginEnd="6dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/pill_neon_btn"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center"
+                                android:text="16 Emotions"
                                 android:textColor="#F472B6"
-                                android:textSize="12sp" />
+                                android:textSize="11sp" />
+
+                            <TextView
+                                android:id="@+id/btnHudFloat"
+                                android:layout_width="0dp"
+                                android:layout_height="38dp"
+                                android:layout_marginStart="6dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/pill_neon_btn"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center"
+                                android:text="Floating Core"
+                                android:textColor="#E2E8F0"
+                                android:textSize="11sp" />
                         </LinearLayout>
                     </LinearLayout>
 
@@ -206,20 +244,39 @@
                         android:orientation="vertical"
                         android:padding="14dp">
 
-                        <TextView
-                            android:layout_width="wrap_content"
+                        <LinearLayout
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="ALYA LIVE RESPONSE"
-                            android:textColor="#22D3EE"
-                            android:textSize="10sp"
-                            android:textStyle="bold" />
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="ALYA LIVE RESPONSE"
+                                android:textColor="#22D3EE"
+                                android:textSize="10sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/btnHudStopVoice"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:text="STOP VOICE"
+                                android:textColor="#F472B6"
+                                android:textSize="10sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
 
                         <TextView
                             android:id="@+id/tvHomeReply"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="नमस्ते संतोष! ALYA Personal v1 तैयार है — माइक दबाओ या कुछ भी लिखकर बात करो।"
+                            android:text="नमस्ते संतोष! ALYA Personal v2 तैयार है — अब मैं कैमरा से देख सकती हूँ, लाइव टाइपिंग व कोडिंग कर सकती हूँ और 16 गहरे इमोशन महसूस कर सकती हूँ।"
                             android:textColor="#F8FAFC"
                             android:textSize="13sp" />
                     </LinearLayout>
@@ -253,6 +310,20 @@
                         android:textStyle="bold" />
 
                     <TextView
+                        android:id="@+id/btnOpenCodeStudio"
+                        android:layout_width="wrap_content"
+                        android:layout_height="30dp"
+                        android:layout_marginEnd="6dp"
+                        android:background="@drawable/pill_neon_btn"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:paddingHorizontal="10dp"
+                        android:text="Code / Type"
+                        android:textColor="#34D399"
+                        android:textSize="11sp" />
+
+                    <TextView
                         android:id="@+id/btnReplayVoice"
                         android:layout_width="wrap_content"
                         android:layout_height="30dp"
@@ -261,7 +332,7 @@
                         android:focusable="true"
                         android:gravity="center"
                         android:paddingHorizontal="10dp"
-                        android:text="Replay Voice"
+                        android:text="Replay"
                         android:textColor="#E2E8F0"
                         android:textSize="11sp" />
                 </LinearLayout>
@@ -280,7 +351,7 @@
                 </ScrollView>
             </LinearLayout>
 
-            <!-- TAB 3: AI AUTOMATION CONTROL (#4 DESIGN BASE) -->
+            <!-- TAB 3: AI AUTOMATION CONTROL (#4 DESIGN) -->
             <ScrollView
                 android:id="@+id/tabAutomation"
                 android:layout_width="match_parent"
@@ -311,12 +382,80 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="STEP-BY-STEP MODULES • TAP ANY TILE"
+                            android:text="LIVE TYPING • CODING • VISION • APPS"
                             android:textColor="#94A3B8"
                             android:textSize="10sp" />
                     </LinearLayout>
 
                     <!-- ROW 1 -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:id="@+id/tileChatGptType"
+                            android:layout_width="0dp"
+                            android:layout_height="96dp"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/card_neon_cyan"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center_vertical"
+                            android:orientation="vertical"
+                            android:padding="12dp">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="ChatGPT / Prompt Type"
+                                android:textColor="#F8FAFC"
+                                android:textSize="13sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="LIVE KEYBOARD TYPE"
+                                android:textColor="#22D3EE"
+                                android:textSize="10sp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/tileLiveCoding"
+                            android:layout_width="0dp"
+                            android:layout_height="96dp"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/card_neon_violet"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center_vertical"
+                            android:orientation="vertical"
+                            android:padding="12dp">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Live Code &amp; HTML"
+                                android:textColor="#F8FAFC"
+                                android:textSize="13sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="CODE + AUTO TYPE"
+                                android:textColor="#C084FC"
+                                android:textSize="10sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- ROW 2 -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -348,7 +487,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
-                                android:text="STEP 2 READY"
+                                android:text="POST &amp; STORY"
                                 android:textColor="#C084FC"
                                 android:textSize="10sp" />
                         </LinearLayout>
@@ -378,13 +517,13 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
-                                android:text="STEP 2 READY"
+                                android:text="SEARCH &amp; PLAY"
                                 android:textColor="#22D3EE"
                                 android:textSize="10sp" />
                         </LinearLayout>
                     </LinearLayout>
 
-                    <!-- ROW 2 -->
+                    <!-- ROW 3 -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -392,42 +531,12 @@
                         android:orientation="horizontal">
 
                         <LinearLayout
-                            android:id="@+id/tileScreen"
+                            android:id="@+id/tileTermux"
                             android:layout_width="0dp"
                             android:layout_height="96dp"
                             android:layout_marginEnd="6dp"
                             android:layout_weight="1"
                             android:background="@drawable/card_neon_cyan"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:gravity="center_vertical"
-                            android:orientation="vertical"
-                            android:padding="12dp">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Screen Control"
-                                android:textColor="#F8FAFC"
-                                android:textSize="13sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:text="READ &amp; TAP"
-                                android:textColor="#22D3EE"
-                                android:textSize="10sp" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:id="@+id/tileTermux"
-                            android:layout_width="0dp"
-                            android:layout_height="96dp"
-                            android:layout_marginStart="6dp"
-                            android:layout_weight="1"
-                            android:background="@drawable/card_neon_violet"
                             android:clickable="true"
                             android:focusable="true"
                             android:gravity="center_vertical"
@@ -446,45 +555,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
-                                android:text="SHELL &amp; SCRIPTS"
-                                android:textColor="#C084FC"
-                                android:textSize="10sp" />
-                        </LinearLayout>
-                    </LinearLayout>
-
-                    <!-- ROW 3 -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:orientation="horizontal">
-
-                        <LinearLayout
-                            android:id="@+id/tileWhatsApp"
-                            android:layout_width="0dp"
-                            android:layout_height="96dp"
-                            android:layout_marginEnd="6dp"
-                            android:layout_weight="1"
-                            android:background="@drawable/card_neon_cyan"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:gravity="center_vertical"
-                            android:orientation="vertical"
-                            android:padding="12dp">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="WhatsApp &amp; Calls"
-                                android:textColor="#F8FAFC"
-                                android:textSize="13sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:text="AUTO REPLY"
+                                android:text="TYPE &amp; RUN CMD"
                                 android:textColor="#22D3EE"
                                 android:textSize="10sp" />
                         </LinearLayout>
@@ -514,15 +585,83 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
-                                android:text="LIVE LOOK"
+                                android:text="SEE ME &amp; OBJECTS"
                                 android:textColor="#C084FC"
+                                android:textSize="10sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- ROW 4 -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:id="@+id/tileWhatsApp"
+                            android:layout_width="0dp"
+                            android:layout_height="96dp"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/card_neon_violet"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center_vertical"
+                            android:orientation="vertical"
+                            android:padding="12dp">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="WhatsApp &amp; Calls"
+                                android:textColor="#F8FAFC"
+                                android:textSize="13sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="MESSAGE &amp; DIAL"
+                                android:textColor="#C084FC"
+                                android:textSize="10sp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/tileScreen"
+                            android:layout_width="0dp"
+                            android:layout_height="96dp"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/card_neon_cyan"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center_vertical"
+                            android:orientation="vertical"
+                            android:padding="12dp">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Screen Read &amp; Scroll"
+                                android:textColor="#F8FAFC"
+                                android:textSize="13sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="ACCESSIBILITY HUD"
+                                android:textColor="#22D3EE"
                                 android:textSize="10sp" />
                         </LinearLayout>
                     </LinearLayout>
                 </LinearLayout>
             </ScrollView>
 
-            <!-- TAB 4: AI MEMORY VAULT & NEURAL THEME ENGINE (#6 DESIGN) -->
+            <!-- TAB 4: AI MEMORY VAULT, KEYBOARD, ACCESSIBILITY & THEMES (#6) -->
             <ScrollView
                 android:id="@+id/tabVault"
                 android:layout_width="match_parent"
@@ -545,7 +684,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="AI MEMORY VAULT"
+                            android:text="AI MEMORY VAULT &amp; PERMISSIONS"
                             android:textColor="#22D3EE"
                             android:textSize="14sp"
                             android:textStyle="bold" />
@@ -593,6 +732,42 @@
                                 android:textColor="#FFFFFF"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <!-- ENABLE ACCESSIBILITY & ALYA KEYBOARD -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/btnEnableAccess"
+                                android:layout_width="0dp"
+                                android:layout_height="38dp"
+                                android:layout_marginEnd="6dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/pill_neon_btn"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center"
+                                android:text="Accessibility (Typing)"
+                                android:textColor="#34D399"
+                                android:textSize="11sp" />
+
+                            <TextView
+                                android:id="@+id/btnEnableKeyboard"
+                                android:layout_width="0dp"
+                                android:layout_height="38dp"
+                                android:layout_marginStart="6dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/pill_neon_btn"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center"
+                                android:text="ALYA AI Keyboard"
+                                android:textColor="#F472B6"
+                                android:textSize="11sp" />
                         </LinearLayout>
                     </LinearLayout>
 
@@ -769,7 +944,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
-                            android:text="Creativity: 0.75"
+                            android:text="Creativity: 0.78"
                             android:textColor="#94A3B8"
                             android:textSize="12sp" />
 
@@ -778,7 +953,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:max="100"
-                            android:progress="75" />
+                            android:progress="78" />
                     </LinearLayout>
                 </LinearLayout>
             </ScrollView>
@@ -800,7 +975,7 @@
                 android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:background="@android:color/transparent"
-                android:hint="संतोष, कुछ भी बोलो या लिखो..."
+                android:hint="संतोष, बोलो या टाइप करो (कोड, प्रॉम्प्ट, मैसेज)..."
                 android:imeOptions="actionSend"
                 android:inputType="text"
                 android:textColor="#F8FAFC"

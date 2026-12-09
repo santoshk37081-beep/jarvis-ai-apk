@@ -1,23 +1,31 @@
 package com.santosh.alya.personal
 
+import android.graphics.Bitmap
+import android.util.Base64
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.util.concurrent.TimeUnit
 
 data class AlyaReply(
     val text: String,
-    val mood: String
+    val mood: String,
+    val generatedCode: String? = null,
+    val liveTypeCode: Boolean = false
 )
 
-class GeminiClient(private val db: AlyaDatabase) {
+class GeminiClient(
+    private val db: AlyaDatabase,
+    private val executor: PhoneActionExecutor
+) {
 
     private val client = OkHttpClient.Builder()
-        .connectTimeout(20, TimeUnit.SECONDS)
-        .readTimeout(40, TimeUnit.SECONDS)
+        .connectTimeout(25, TimeUnit.SECONDS)
+        .readTimeout(50, TimeUnit.SECONDS)
         .build()
 
     fun testApiKey(apiKey: String): Pair<Boolean, String> {
@@ -53,10 +61,11 @@ class GeminiClient(private val db: AlyaDatabase) {
     fun askAlya(
         apiKey: String,
         userMessage: String,
-        creativity: Float = 0.75f
+        creativity: Float = 0.78f,
+        visionBitmap: Bitmap? = null
     ): AlyaReply {
         if (apiKey.isBlank()) {
-            return AlyaReply("Santosh, pehle Memory Vault / Settings me jaakar apni Gemini API Key save kar do.", "CARING")
+            return AlyaReply("संतोष, पहले API KEY बटन में जाकर अपनी Gemini API Key सेव कर दो।", "CARING")
         }
 
         val recent = db.getRecentTurns(12)
@@ -64,15 +73,28 @@ class GeminiClient(private val db: AlyaDatabase) {
 
         val memoryBlock = StringBuilder()
         if (relevant.isNotEmpty()) {
-            memoryBlock.append("Relevant past memories with Santosh:\n")
+            memoryBlock.append("Past memories with Santosh:\n")
             relevant.forEach { memoryBlock.append("- ${it.role}: ${it.text}\n") }
         }
 
-        val systemPrompt = "You are ALYA, Santosh's personal, deeply expressive, loyal, futuristic holographic AI companion. " +
-            "You belong exclusively to Santosh and always talk to him warmly and personally by name when natural. " +
-            "Respond in natural Hindi / Hinglish (matching Santosh's language), keeping answers warm, emotionally expressive, clear, and concise (no raw markdown asterisks like **). " +
-            "Always start your response with exactly one mood tag from: " +
-            "[MOOD:HAPPY], [MOOD:CARING], [MOOD:PLAYFUL], [MOOD:EXCITED], [MOOD:SHY], [MOOD:PROTECTIVE], [MOOD:ANGRY], [MOOD:HURT].\n" +
+        val systemPrompt = "You are ALYA, Santosh's personal, deeply emotional, loyal, futuristic 3D holographic AI companion. " +
+            "You belong exclusively to Santosh and speak warmly in Hindi/Hinglish (or English when writing prompts/code). " +
+            "Always start your response with EXACTLY ONE emotion tag from these 16 deep moods: " +
+            "[MOOD:HAPPY], [MOOD:CARING], [MOOD:LOVE], [MOOD:PLAYFUL], [MOOD:EXCITED], [MOOD:SHY], [MOOD:PROTECTIVE], " +
+            "[MOOD:PROUD], [MOOD:CURIOUS], [MOOD:ROMANTIC], [MOOD:TEASING], [MOOD:MOTIVATING], [MOOD:SAD], [MOOD:WORRIED], [MOOD:ANGRY], [MOOD:HURT].\n" +
+            "Never use raw ** markdown asterisks in normal replies.\n" +
+            "PHONE & LIVE TYPING TOOLS: When Santosh asks you to perform a phone action, type visibly into an app/ChatGPT/WhatsApp/Termux/editor, write live code, post on Instagram, or play YouTube, append a JSON block inside [ACTION]...[/ACTION] at the end of your reply:\n" +
+            "- Visible typing in current screen: {\"action\":\"type_visibly\",\"text\":\"...\",\"send\":true/false}\n" +
+            "- Open ChatGPT/Claude & type prompt: {\"action\":\"open_ai_type\",\"ai\":\"chatgpt\",\"prompt\":\"...\",\"send\":true}\n" +
+            "- Open any app & type message: {\"action\":\"open_app_type\",\"app\":\"WhatsApp\",\"text\":\"...\",\"send\":true}\n" +
+            "- Run command in Termux: {\"action\":\"termux\",\"command\":\"...\"}\n" +
+            "- Instagram Post/Story: {\"action\":\"instagram\",\"caption\":\"...\",\"story\":false}\n" +
+            "- YouTube Play: {\"action\":\"youtube\",\"query\":\"...\"}\n" +
+            "- WhatsApp message: {\"action\":\"whatsapp\",\"target\":\"...\",\"message\":\"...\"}\n" +
+            "- Call contact: {\"action\":\"call\",\"target\":\"...\"}\n" +
+            "- Open app: {\"action\":\"open_app\",\"app\":\"...\"}\n" +
+            "- Screen control (read/scroll_up/scroll_down/click/back/home): {\"action\":\"screen\",\"op\":\"read\",\"target\":\"\"}\n" +
+            "- Web/URL: {\"action\":\"open_url\",\"url\":\"...\"}\n" +
             memoryBlock.toString()
 
         val contents = JSONArray()
@@ -82,9 +104,23 @@ class GeminiClient(private val db: AlyaDatabase) {
                 put("parts", JSONArray().put(JSONObject().put("text", turn.text)))
             })
         }
+
+        val currentParts = JSONArray()
+        if (visionBitmap != null) {
+            val baos = ByteArrayOutputStream()
+            visionBitmap.compress(Bitmap.CompressFormat.JPEG, 82, baos)
+            val b64 = Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP)
+            currentParts.put(JSONObject().apply {
+                put("inlineData", JSONObject().apply {
+                    put("mimeType", "image/jpeg")
+                    put("data", b64)
+                })
+            })
+        }
+        currentParts.put(JSONObject().put("text", userMessage))
         contents.put(JSONObject().apply {
             put("role", "user")
-            put("parts", JSONArray().put(JSONObject().put("text", userMessage)))
+            put("parts", currentParts)
         })
 
         val payload = JSONObject().apply {
@@ -94,7 +130,7 @@ class GeminiClient(private val db: AlyaDatabase) {
             put("contents", contents)
             put("generationConfig", JSONObject().apply {
                 put("temperature", creativity.toDouble())
-                put("maxOutputTokens", 500)
+                put("maxOutputTokens", 1024)
             })
         }
 
@@ -111,7 +147,7 @@ class GeminiClient(private val db: AlyaDatabase) {
                     return AlyaReply("API Error (${resp.code}): कृपया API Key चेक करें।", "HURT")
                 }
                 val json = JSONObject(raw)
-                val replyText = json.getJSONArray("candidates")
+                var replyText = json.getJSONArray("candidates")
                     .getJSONObject(0)
                     .getJSONObject("content")
                     .getJSONArray("parts")
@@ -119,18 +155,58 @@ class GeminiClient(private val db: AlyaDatabase) {
                     .getString("text")
                     .trim()
 
-                val moodRegex = Regex("^\\[MOOD:(HAPPY|CARING|PLAYFUL|EXCITED|SHY|PROTECTIVE|ANGRY|HURT)\\]\\s*")
+                val moodRegex = Regex("^\\[MOOD:(HAPPY|CARING|LOVE|PLAYFUL|EXCITED|SHY|PROTECTIVE|PROUD|CURIOUS|ROMANTIC|TEASING|MOTIVATING|SAD|WORRIED|ANGRY|HURT)\\]\\s*")
                 val match = moodRegex.find(replyText)
                 val detectedMood = match?.groupValues?.get(1) ?: "HAPPY"
-                val cleanText = replyText.replace(moodRegex, "").replace("**", "").trim()
+                replyText = replyText.replace(moodRegex, "").trim()
+
+                var actionNote = ""
+                val actionRegex = Regex("\\[ACTION\\]([\\s\\S]*?)\\[/ACTION\\]")
+                val actMatch = actionRegex.find(replyText)
+                if (actMatch != null) {
+                    val actJsonStr = actMatch.groupValues[1].trim()
+                    replyText = replyText.replace(actionRegex, "").trim()
+                    actionNote = executeActionJson(actJsonStr)
+                }
+
+                // Extract code block if present for Live Code Studio
+                val codeRegex = Regex("```(?:[a-zA-Z0-9_+-]*)\\n([\\s\\S]*?)```")
+                val codeMatch = codeRegex.find(replyText)
+                val extractedCode = codeMatch?.groupValues?.get(1)?.trim()
+
+                val finalCleanText = (replyText + if (actionNote.isNotBlank()) "\n\n[Action: $actionNote]" else "")
+                    .replace("**", "")
+                    .trim()
 
                 db.addTurn("user", userMessage)
-                db.addTurn("assistant", cleanText)
+                db.addTurn("assistant", finalCleanText)
 
-                AlyaReply(cleanText, detectedMood)
+                AlyaReply(finalCleanText, detectedMood, extractedCode, liveTypeCode = (extractedCode != null))
             }
         } catch (e: Exception) {
-            AlyaReply("कनेक्शन में दिक्कत आई है संतोष: ${e.message}", "HURT")
+            AlyaReply("कनेक्शन में दिक्कत आई है संतोष: ${e.message}", "WORRIED")
+        }
+    }
+
+    private fun executeActionJson(rawJson: String): String {
+        return try {
+            val obj = JSONObject(rawJson)
+            when (obj.optString("action")) {
+                "type_visibly" -> executor.typeTextVisibly(obj.optString("text"), obj.optBoolean("send", false))
+                "open_ai_type" -> executor.openOtherAiAndType(obj.optString("ai", "chatgpt"), obj.optString("prompt"), obj.optBoolean("send", true))
+                "open_app_type" -> executor.openAppAndType(obj.optString("app"), obj.optString("text"), obj.optBoolean("send", true))
+                "termux" -> executor.runTermuxCommand(obj.optString("command"))
+                "instagram" -> executor.postInstagram(obj.optString("caption"), obj.optBoolean("story", false))
+                "youtube" -> executor.searchYouTubeAndPlay(obj.optString("query"))
+                "whatsapp" -> executor.sendWhatsApp(obj.optString("target"), obj.optString("message"))
+                "call" -> executor.makeCall(obj.optString("target"))
+                "open_app" -> executor.openApp(obj.optString("app"))
+                "screen" -> executor.screenAction(obj.optString("op"), obj.optString("target"), obj.optString("text"))
+                "open_url" -> executor.openUrl(obj.optString("url"))
+                else -> ""
+            }
+        } catch (e: Exception) {
+            "Action parse error: ${e.message}"
         }
     }
 }

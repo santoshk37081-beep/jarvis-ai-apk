@@ -1,2 +1,2 @@
-# ALYA Personal AI v1.0
-Futuristic Rotating Hologram Core Personal AI Companion.
+# ALYA Personal AI v2.0
+Deep Emotions, Camera Vision, Live Visible Typing, Keyboard, Live Coding, Termux & Floating Hologram Core.

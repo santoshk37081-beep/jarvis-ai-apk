@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">ALYA</string>
+    <string name="accessibility_desc">Allows ALYA Personal to visibly type text/prompts/code live, read screen, scroll, and automate apps for Santosh.</string>
 </resources>

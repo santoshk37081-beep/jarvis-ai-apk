@@ -2,12 +2,17 @@ package com.santosh.alya.personal
 
 import android.Manifest
 import android.app.AlertDialog
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -16,6 +21,8 @@ import android.speech.tts.UtteranceProgressListener
 import android.view.Gravity
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import android.webkit.WebView
 import android.widget.*
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -24,11 +31,13 @@ import androidx.core.content.ContextCompat
 import kotlinx.coroutines.*
 import java.io.File
 import java.io.FileOutputStream
+import java.util.ArrayDeque
 import java.util.Locale
 
 class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private lateinit var db: AlyaDatabase
+    private lateinit var executor: PhoneActionExecutor
     private lateinit var gemini: GeminiClient
     private val prefs by lazy { getSharedPreferences("alya_personal_prefs", MODE_PRIVATE) }
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
@@ -59,7 +68,11 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private var speechRecognizer: SpeechRecognizer? = null
-    private var lastAlyaText = "नमस्ते संतोष! ALYA Personal v1 तैयार है।"
+    private var lastAlyaText = "नमस्ते संतोष! ALYA Personal v2 तैयार है।"
+    private var lastGeneratedCode: String? = null
+
+    private val commandQueue = ArrayDeque<String>()
+    private var isProcessingCommand = false
 
     private val pickPhotoLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
@@ -77,12 +90,26 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    private val cameraPreviewLauncher = registerForActivityResult(ActivityResultContracts.TakePicturePreview()) { bmp ->
+        if (bmp != null) {
+            val camFile = File(filesDir, "last_camera_vision.jpg")
+            try {
+                FileOutputStream(camFile).use { out -> bmp.compress(Bitmap.CompressFormat.JPEG, 88, out) }
+            } catch (_: Exception) {}
+            addChatBubble("📷 [Camera Photo]", isUser = true, bitmap = bmp)
+            enqueueOrRun("देखो मैंने अभी कैमरा से यह फोटो ली है — मुझे और जो दिख रहा है उसे ध्यान से देखकर बताओ!", bmp)
+        } else {
+            Toast.makeText(this, "कैमरा फोटो कैंसिल हुई", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
         db = AlyaDatabase(this)
-        gemini = GeminiClient(db)
+        executor = PhoneActionExecutor(this)
+        gemini = GeminiClient(db, executor)
         tts = TextToSpeech(this, this)
 
         bindViews()
@@ -90,10 +117,27 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         applySavedWallpaper()
         loadInitialChatHistory()
         refreshVaultStats()
-        requestAudioPermissionIfNeeded()
+        requestRuntimePermissions()
 
         if (prefs.getString("gemini_api_key", "").isNullOrBlank()) {
             showApiKeyDialog()
+        }
+        handleIncomingIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIncomingIntent(intent)
+    }
+
+    private fun handleIncomingIntent(i: Intent?) {
+        if (i == null) return
+        if (i.getBooleanExtra("start_voice", false)) {
+            startVoiceListening()
+        }
+        val summary = i.getStringExtra("speak_summary")
+        if (!summary.isNullOrBlank()) {
+            enqueueOrRun("स्क्रीन पर यह लिखा है, संक्षेप में बताओ:\n$summary")
         }
     }
 
@@ -129,14 +173,28 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         findViewById<TextView>(R.id.navMic).setOnClickListener { startVoiceListening() }
         hologramCore.setOnClickListener { startVoiceListening() }
         findViewById<TextView>(R.id.btnHudTalk).setOnClickListener { startVoiceListening() }
-        findViewById<TextView>(R.id.btnHudAuto).setOnClickListener { switchTab(2) }
+        findViewById<TextView>(R.id.btnHudCamera).setOnClickListener { launchCameraVision() }
+        findViewById<TextView>(R.id.btnHudLiveType).setOnClickListener { showLiveTypingDialog() }
+        findViewById<TextView>(R.id.btnHudLiveCode).setOnClickListener { showLiveCodeStudioDialog() }
         findViewById<TextView>(R.id.btnHudEmotion).setOnClickListener { showEmotionPickerDialog() }
+        findViewById<TextView>(R.id.btnHudFloat).setOnClickListener { toggleFloatingCore() }
         findViewById<TextView>(R.id.btnHudStopVoice).setOnClickListener { stopSpeaking() }
 
         findViewById<TextView>(R.id.btnTopApiKey).setOnClickListener { showApiKeyDialog() }
         findViewById<TextView>(R.id.btnManageApiKey).setOnClickListener { showApiKeyDialog() }
         findViewById<TextView>(R.id.btnViewMemory).setOnClickListener { showMemoryDialog() }
         findViewById<TextView>(R.id.btnReplayVoice).setOnClickListener { speak(lastAlyaText) }
+        findViewById<TextView>(R.id.btnOpenCodeStudio).setOnClickListener { showLiveCodeStudioDialog() }
+
+        findViewById<TextView>(R.id.btnEnableAccess).setOnClickListener {
+            executor.openAccessibilitySettings()
+            Toast.makeText(this, "ALYA Personal Accessibility ON करें", Toast.LENGTH_LONG).show()
+        }
+        findViewById<TextView>(R.id.btnEnableKeyboard).setOnClickListener {
+            startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
+            val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
+            imm.showInputMethodPicker()
+        }
 
         findViewById<TextView>(R.id.btnSend).setOnClickListener { submitTypedMessage() }
         etInput.setOnEditorActionListener { _, actionId, _ ->
@@ -160,7 +218,6 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             Toast.makeText(this, "Default Background सेट हो गया", Toast.LENGTH_SHORT).show()
         }
 
-        // Settings switches & sliders
         val swAutoListen = findViewById<Switch>(R.id.swAutoListen)
         swAutoListen.isChecked = prefs.getBoolean("auto_listen", false)
         swAutoListen.setOnCheckedChangeListener { _, checked ->
@@ -184,7 +241,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         val tvCreativityLabel = findViewById<TextView>(R.id.tvCreativityLabel)
         val seekCreativity = findViewById<SeekBar>(R.id.seekCreativity)
-        val savedCreat = prefs.getFloat("creativity", 0.75f)
+        val savedCreat = prefs.getFloat("creativity", 0.78f)
         seekCreativity.progress = (savedCreat * 100f).toInt().coerceIn(0, 100)
         tvCreativityLabel.text = String.format(Locale.US, "Creativity: %.2f", savedCreat)
         seekCreativity.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -197,24 +254,172 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             override fun onStopTrackingTouch(sb: SeekBar?) {}
         })
 
-        // Automation Hub v1 preview tiles (ready for Step 2 wiring)
-        val tileIds = listOf(
-            R.id.tileInsta to "Instagram Auto-Post",
-            R.id.tileYouTube to "YouTube Auto-Play",
-            R.id.tileScreen to "Screen Control",
-            R.id.tileTermux to "Termux Bridge",
-            R.id.tileWhatsApp to "WhatsApp & Calls",
-            R.id.tileVision to "Camera Vision"
-        )
-        tileIds.forEach { (id, title) ->
-            findViewById<LinearLayout>(id).setOnClickListener {
-                AlertDialog.Builder(this)
-                    .setTitle(title)
-                    .setMessage("यह मॉड्यूल अगले स्टेप में जुड़ने के लिए तैयार है। बस बता दीजिए कि सबसे पहले कौन-सा मॉड्यूल चालू करना है!")
-                    .setPositiveButton("OK", null)
-                    .show()
+        // Automation Hub live tiles
+        findViewById<LinearLayout>(R.id.tileChatGptType).setOnClickListener { showLiveTypingDialog() }
+        findViewById<LinearLayout>(R.id.tileLiveCoding).setOnClickListener { showLiveCodeStudioDialog() }
+        findViewById<LinearLayout>(R.id.tileVision).setOnClickListener { launchCameraVision() }
+        findViewById<LinearLayout>(R.id.tileInsta).setOnClickListener {
+            showQuickPromptDialog("Instagram Auto-Post", "क्या पोस्ट या स्टोरी डालनी है?") { txt ->
+                enqueueOrRun("Instagram par yeh English caption ke saath post/story ready karo: $txt")
             }
         }
+        findViewById<LinearLayout>(R.id.tileYouTube).setOnClickListener {
+            showQuickPromptDialog("YouTube Auto-Play", "कौन-सा गाना या वीडियो चलाना है?") { txt ->
+                enqueueOrRun("YouTube par '$txt' chalao")
+            }
+        }
+        findViewById<LinearLayout>(R.id.tileTermux).setOnClickListener {
+            showQuickPromptDialog("Termux Bridge", "Termux में कौन-सा कमांड टाइप व रन करना है?") { txt ->
+                scope.launch(Dispatchers.IO) {
+                    val res = executor.runTermuxCommand(txt)
+                    withContext(Dispatchers.Main) { Toast.makeText(this@MainActivity, res, Toast.LENGTH_LONG).show() }
+                }
+            }
+        }
+        findViewById<LinearLayout>(R.id.tileWhatsApp).setOnClickListener {
+            showQuickPromptDialog("WhatsApp / Call", "किसको मैसेज या कॉल करना है?") { txt ->
+                enqueueOrRun(txt)
+            }
+        }
+        findViewById<LinearLayout>(R.id.tileScreen).setOnClickListener {
+            toggleFloatingCore()
+        }
+    }
+
+    private fun toggleFloatingCore() {
+        if (!Settings.canDrawOverlays(this)) {
+            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+            Toast.makeText(this, "Floating Core के लिए Display Over Other Apps ON करें", Toast.LENGTH_LONG).show()
+            return
+        }
+        startForegroundService(Intent(this, FloatingAlyaService::class.java))
+        Toast.makeText(this, "Floating Hologram Core चालू हो गया!", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun launchCameraVision() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.CAMERA), 102)
+            return
+        }
+        cameraPreviewLauncher.launch(null)
+    }
+
+    private fun showLiveTypingDialog() {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 24, 48, 12)
+        }
+        val etApp = EditText(this).apply {
+            hint = "App name (e.g. chatgpt, WhatsApp, Termux, or current)"
+            setText("chatgpt")
+        }
+        val etPrompt = EditText(this).apply {
+            hint = "क्या टाइप करवाना है? (फोटो प्रॉम्प्ट, मैसेज, या कमांड)"
+        }
+        val cbAutoSend = CheckBox(this).apply {
+            text = "टाइप करने के बाद Send भी दबाएँ"
+            isChecked = true
+        }
+        box.addView(etApp)
+        box.addView(etPrompt)
+        box.addView(cbAutoSend)
+
+        AlertDialog.Builder(this)
+            .setTitle("ALYA Live Keyboard Typing")
+            .setView(box)
+            .setPositiveButton("Open & Type Live") { _, _ ->
+                val app = etApp.text.toString().trim()
+                val msg = etPrompt.text.toString().trim()
+                if (msg.isNotEmpty()) {
+                    scope.launch(Dispatchers.IO) {
+                        val res = if (app.equals("chatgpt", true) || app.equals("claude", true)) {
+                            executor.openOtherAiAndType(app, msg, cbAutoSend.isChecked)
+                        } else if (app.equals("current", true) || app.isBlank()) {
+                            Thread.sleep(2500)
+                            executor.typeTextVisibly(msg, cbAutoSend.isChecked)
+                        } else {
+                            executor.openAppAndType(app, msg, cbAutoSend.isChecked)
+                        }
+                        withContext(Dispatchers.Main) {
+                            tvHomeReply.text = res
+                            Toast.makeText(this@MainActivity, res, Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun showLiveCodeStudioDialog() {
+        val code = lastGeneratedCode
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(42, 24, 42, 12)
+        }
+        val etPrompt = EditText(this).apply {
+            hint = "कोड लिखवाएँ (e.g. Python script, HTML app, Android code)..."
+        }
+        val tvCodePreview = TextView(this).apply {
+            text = code ?: "// अभी कोई कोड जनरेट नहीं हुआ है — ऊपर लिखकर 'Generate Code' दबाएँ।"
+            textSize = 11f
+            setTextColor(Color.parseColor("#34D399"))
+            setBackgroundColor(Color.parseColor("#0B1120"))
+            setPadding(16, 16, 16, 16)
+            setTextIsSelectable(true)
+        }
+        box.addView(etPrompt)
+        box.addView(tvCodePreview)
+
+        AlertDialog.Builder(this)
+            .setTitle("ALYA Live Code Studio")
+            .setView(box)
+            .setPositiveButton("Generate Code") { _, _ ->
+                val q = etPrompt.text.toString().trim()
+                if (q.isNotEmpty()) {
+                    enqueueOrRun("Clean working code likho aur ``` code block me do: $q")
+                }
+            }
+            .setNeutralButton("Type Live (3s)") { _, _ ->
+                val toType = lastGeneratedCode ?: etPrompt.text.toString().trim()
+                if (toType.isNotEmpty()) {
+                    Toast.makeText(this, "3 सेकंड में अपना Editor / Termux खोलें — ALYA लाइव टाइप करेगी!", Toast.LENGTH_LONG).show()
+                    scope.launch(Dispatchers.IO) {
+                        Thread.sleep(3200)
+                        val res = executor.typeTextVisibly(toType, sendAfter = false)
+                        withContext(Dispatchers.Main) { Toast.makeText(this@MainActivity, res, Toast.LENGTH_SHORT).show() }
+                    }
+                }
+            }
+            .setNegativeButton("Run HTML / Copy") { _, _ ->
+                val c = lastGeneratedCode
+                if (!c.isNullOrBlank()) {
+                    val cm = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+                    cm.setPrimaryClip(ClipData.newPlainText("ALYA Code", c))
+                    Toast.makeText(this, "Code कॉपी हो गया!", Toast.LENGTH_SHORT).show()
+                    if (c.contains("<html", ignoreCase = true) || c.contains("<body", ignoreCase = true)) {
+                        val wv = WebView(this).apply {
+                            settings.javaScriptEnabled = true
+                            loadDataWithBaseURL(null, c, "text/html", "utf-8", null)
+                        }
+                        AlertDialog.Builder(this).setTitle("Live HTML Preview").setView(wv).setPositiveButton("Close", null).show()
+                    }
+                }
+            }
+            .show()
+    }
+
+    private fun showQuickPromptDialog(title: String, hintText: String, onGo: (String) -> Unit) {
+        val et = EditText(this).apply { hint = hintText }
+        AlertDialog.Builder(this)
+            .setTitle(title)
+            .setView(et)
+            .setPositiveButton("Go") { _, _ ->
+                val t = et.text.toString().trim()
+                if (t.isNotEmpty()) onGo(t)
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun switchTab(idx: Int) {
@@ -295,39 +500,58 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
 
     private fun refreshVaultStats() {
-        tvSynapseCount.text = "SYNAPSE MEMORIES: ${db.getTotalCount()} SAVED"
+        tvSynapseCount.text = "SYNAPSE MEMORIES: ${db.getTotalCount()} SAVED • ${executor.getDeviceStatus()}"
     }
 
     private fun submitTypedMessage() {
         val msg = etInput.text.toString().trim()
         if (msg.isEmpty()) return
         etInput.setText("")
-        sendMessageToAlya(msg)
+        addChatBubble(msg, isUser = true)
+        enqueueOrRun(msg)
     }
 
-    private fun sendMessageToAlya(userMsg: String) {
-        addChatBubble(userMsg, isUser = true)
-        tvCorePrompt.text = "THINKING..."
+    private fun enqueueOrRun(userMsg: String, visionBmp: Bitmap? = null) {
+        if (isProcessingCommand && visionBmp == null) {
+            commandQueue.add(userMsg)
+            Toast.makeText(this, "Command Queue में जुड़ गया (${commandQueue.size})", Toast.LENGTH_SHORT).show()
+            return
+        }
+        runCommandNow(userMsg, visionBmp)
+    }
+
+    private fun runCommandNow(userMsg: String, visionBmp: Bitmap? = null) {
+        isProcessingCommand = true
+        tvCorePrompt.text = "PROCESSING FOR SANTOSH..."
         val apiKey = prefs.getString("gemini_api_key", "") ?: ""
-        val creativity = prefs.getFloat("creativity", 0.75f)
+        val creativity = prefs.getFloat("creativity", 0.78f)
 
         scope.launch {
             val reply = withContext(Dispatchers.IO) {
-                gemini.askAlya(apiKey, userMsg, creativity)
+                gemini.askAlya(apiKey, userMsg, creativity, visionBmp)
             }
             lastAlyaText = reply.text
+            if (!reply.generatedCode.isNullOrBlank()) {
+                lastGeneratedCode = reply.generatedCode
+            }
             tvHomeReply.text = reply.text
             hologramCore.currentMood = reply.mood
-            tvTopStatus.text = "SANTOSH • MOOD: ${reply.mood} • ONLINE"
-            tvCorePrompt.text = "TAP CORE TO TALK • ROTATING 3D ENGINE"
+            tvTopStatus.text = "SANTOSH • MOOD: ${reply.mood} • READY"
+            tvCorePrompt.text = "TAP CORE TO TALK • 16 DEEP EMOTIONS"
 
             addChatBubble(reply.text, isUser = false)
             refreshVaultStats()
             speak(reply.text)
+
+            isProcessingCommand = false
+            if (commandQueue.isNotEmpty()) {
+                val next = commandQueue.removeFirst()
+                runCommandNow(next)
+            }
         }
     }
 
-    private fun addChatBubble(text: String, isUser: Boolean) {
+    private fun addChatBubble(text: String, isUser: Boolean, bitmap: Bitmap? = null) {
         val row = LinearLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -345,21 +569,33 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             row.addView(orb)
         }
 
-        val tv = TextView(this).apply {
+        val col = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                if (isUser) leftMargin = 72 else rightMargin = 36
-            }
+            ).apply { if (isUser) leftMargin = 72 else rightMargin = 36 }
             setBackgroundResource(if (isUser) R.drawable.bubble_user_bg else R.drawable.bubble_alya_bg)
             setPadding(24, 16, 24, 16)
+        }
+
+        if (bitmap != null) {
+            val iv = ImageView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(420, 420).apply { bottomMargin = 10 }
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                setImageBitmap(bitmap)
+            }
+            col.addView(iv)
+        }
+
+        val tv = TextView(this).apply {
             this.text = text.replace("**", "")
             setTextColor(Color.parseColor("#F8FAFC"))
             textSize = 13.5f
             setTextIsSelectable(true)
         }
-        row.addView(tv)
+        col.addView(tv)
+        row.addView(col)
         chatContainer.addView(row)
         chatScroll.post { chatScroll.fullScroll(View.FOCUS_DOWN) }
     }
@@ -370,7 +606,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             setPadding(48, 28, 48, 12)
         }
         val info = TextView(this).apply {
-            text = "1. नीचे 'Get Free API Key' से Google AI Studio पर जाएँ और Key बनाएँ।\n2. Key यहाँ पेस्ट करें और Test Connection से चेक करें।"
+            text = "1. 'Get Free API Key' से Google AI Studio पर जाएँ।\n2. Key पेस्ट करें और Test Connection दबाएँ।"
             textSize = 13f
         }
         val etKey = EditText(this).apply {
@@ -424,13 +660,16 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
 
     private fun showEmotionPickerDialog() {
-        val moods = arrayOf("HAPPY", "CARING", "PLAYFUL", "EXCITED", "SHY", "PROTECTIVE", "ANGRY")
+        val moods = arrayOf(
+            "HAPPY", "CARING", "LOVE", "PLAYFUL", "EXCITED", "SHY", "PROTECTIVE", "PROUD",
+            "CURIOUS", "ROMANTIC", "TEASING", "MOTIVATING", "SAD", "WORRIED", "ANGRY", "HURT"
+        )
         AlertDialog.Builder(this)
-            .setTitle("Select Core Emotion Mood")
+            .setTitle("16 Deep Emotions Matrix")
             .setItems(moods) { _, which ->
                 val chosen = moods[which]
                 hologramCore.currentMood = chosen
-                tvTopStatus.text = "SANTOSH • MOOD: $chosen • ONLINE"
+                tvTopStatus.text = "SANTOSH • MOOD: $chosen • READY"
                 Toast.makeText(this, "Mood: $chosen", Toast.LENGTH_SHORT).show()
             }
             .show()
@@ -454,15 +693,28 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             .show()
     }
 
-    private fun requestAudioPermissionIfNeeded() {
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.RECORD_AUDIO), 101)
+    private fun requestRuntimePermissions() {
+        val needed = mutableListOf(
+            Manifest.permission.RECORD_AUDIO,
+            Manifest.permission.CAMERA,
+            Manifest.permission.READ_CONTACTS,
+            Manifest.permission.CALL_PHONE,
+            Manifest.permission.SEND_SMS
+        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            needed.add(Manifest.permission.READ_MEDIA_IMAGES)
+        }
+        val missing = needed.filter {
+            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
+        }
+        if (missing.isNotEmpty()) {
+            ActivityCompat.requestPermissions(this, missing.toTypedArray(), 101)
         }
     }
 
     private fun startVoiceListening() {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            requestAudioPermissionIfNeeded()
+            requestRuntimePermissions()
             return
         }
         stopSpeaking()
@@ -483,15 +735,16 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 override fun onEndOfSpeech() { hologramCore.isListening = false }
                 override fun onError(error: Int) {
                     hologramCore.isListening = false
-                    tvCorePrompt.text = "TAP CORE TO TALK • ROTATING 3D ENGINE"
+                    tvCorePrompt.text = "TAP CORE TO TALK • 16 DEEP EMOTIONS"
                 }
                 override fun onResults(results: Bundle?) {
                     hologramCore.isListening = false
                     val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
                     if (!spoken.isNullOrBlank()) {
-                        sendMessageToAlya(spoken)
+                        addChatBubble(spoken, isUser = true)
+                        enqueueOrRun(spoken)
                     } else {
-                        tvCorePrompt.text = "TAP CORE TO TALK • ROTATING 3D ENGINE"
+                        tvCorePrompt.text = "TAP CORE TO TALK • 16 DEEP EMOTIONS"
                     }
                 }
                 override fun onPartialResults(partialResults: Bundle?) {}
@@ -533,7 +786,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         val pitch = prefs.getFloat("voice_pitch", 1.10f)
         tts?.setPitch(pitch)
         tts?.setSpeechRate(1.0f)
-        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "ALYA_PERSONAL_TTS")
+        tts?.speak(text.take(800), TextToSpeech.QUEUE_FLUSH, null, "ALYA_PERSONAL_TTS")
     }
 
     private fun stopSpeaking() {

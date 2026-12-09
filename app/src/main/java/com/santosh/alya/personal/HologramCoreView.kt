@@ -6,6 +6,7 @@ import android.graphics.*
 import android.util.AttributeSet
 import android.view.View
 import android.view.animation.LinearInterpolator
+import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.sin
 
@@ -64,10 +65,10 @@ class HologramCoreView @JvmOverloads constructor(
         interpolator = LinearInterpolator()
         addUpdateListener { anim ->
             val v = anim.animatedValue as Float
-            val speedBoost = if (isListening || isSpeaking) 2.2f else 1f
+            val speedBoost = if (isListening || isSpeaking) 2.3f else 1f
             angleOuter = (v * speedBoost) % 360f
-            angleInner = (360f - (v * 1.5f * speedBoost)) % 360f
-            pulsePhase = (v * 0.08f)
+            angleInner = (360f - (v * 1.6f * speedBoost)) % 360f
+            pulsePhase = (v * 0.09f)
             invalidate()
         }
     }
@@ -83,17 +84,29 @@ class HologramCoreView @JvmOverloads constructor(
                 activePrimary = Color.parseColor("#EF4444")
                 activeSecondary = Color.parseColor("#F97316")
             }
-            "CARING", "CUTE", "PLAYFUL" -> {
+            "LOVE", "ROMANTIC", "CARING" -> {
+                activePrimary = Color.parseColor("#FB7185")
+                activeSecondary = Color.parseColor("#EC4899")
+            }
+            "PLAYFUL", "TEASING", "EXCITED" -> {
                 activePrimary = Color.parseColor("#F472B6")
-                activeSecondary = Color.parseColor("#C084FC")
+                activeSecondary = Color.parseColor("#A855F7")
             }
             "SHY" -> {
                 activePrimary = Color.parseColor("#E879F9")
                 activeSecondary = Color.parseColor("#818CF8")
             }
-            "PROTECTIVE", "SERIOUS" -> {
+            "PROTECTIVE", "MOTIVATING", "PROUD" -> {
                 activePrimary = Color.parseColor("#38BDF8")
                 activeSecondary = Color.parseColor("#2563EB")
+            }
+            "SAD", "WORRIED" -> {
+                activePrimary = Color.parseColor("#60A5FA")
+                activeSecondary = Color.parseColor("#475569")
+            }
+            "CURIOUS" -> {
+                activePrimary = Color.parseColor("#34D399")
+                activeSecondary = Color.parseColor("#22D3EE")
             }
             else -> {
                 activePrimary = themePrimaryColor
@@ -109,11 +122,10 @@ class HologramCoreView @JvmOverloads constructor(
         val maxR = min(cx, cy) * 0.88f
         if (maxR <= 10f) return
 
-        val pulse = 1f + 0.04f * sin(pulsePhase)
+        val pulse = 1f + 0.045f * sin(pulsePhase)
 
-        // Outer rotating segmented orbital ring
         outerRingPaint.color = activePrimary
-        outerRingPaint.strokeWidth = maxR * 0.045f
+        outerRingPaint.strokeWidth = maxR * 0.048f
         val rOuter = maxR * 0.92f
         val rectOuter = RectF(cx - rOuter, cy - rOuter, cx + rOuter, cy + rOuter)
         canvas.save()
@@ -123,9 +135,8 @@ class HologramCoreView @JvmOverloads constructor(
         }
         canvas.restore()
 
-        // Middle counter-rotating violet/accent ring
         midRingPaint.color = activeSecondary
-        midRingPaint.strokeWidth = maxR * 0.038f
+        midRingPaint.strokeWidth = maxR * 0.04f
         val rMid = maxR * 0.76f
         val rectMid = RectF(cx - rMid, cy - rMid, cx + rMid, cy + rMid)
         canvas.save()
@@ -135,7 +146,6 @@ class HologramCoreView @JvmOverloads constructor(
         }
         canvas.restore()
 
-        // Inner glowing energy sphere
         val rCore = maxR * 0.56f * pulse
         corePaint.shader = RadialGradient(
             cx, cy, rCore,
@@ -145,13 +155,11 @@ class HologramCoreView @JvmOverloads constructor(
         )
         canvas.drawCircle(cx, cy, rCore, corePaint)
 
-        // Live audio waveform bars on left & right when active
         if (isListening || isSpeaking) {
             wavePaint.color = activePrimary
             wavePaint.strokeWidth = maxR * 0.028f
-            val barCount = 5
-            for (i in 0 until barCount) {
-                val h = maxR * (0.10f + 0.14f * kotlin.math.abs(sin(pulsePhase * 1.8f + i)))
+            for (i in 0 until 5) {
+                val h = maxR * (0.10f + 0.14f * abs(sin(pulsePhase * 1.8f + i)))
                 val xL = cx - maxR * (1.02f + i * 0.06f)
                 val xR = cx + maxR * (1.02f + i * 0.06f)
                 if (xL > 8f) canvas.drawLine(xL, cy - h, xL, cy + h, wavePaint)
@@ -159,7 +167,6 @@ class HologramCoreView @JvmOverloads constructor(
             }
         }
 
-        // Center ALYA label
         textPaint.textSize = maxR * 0.22f
         textPaint.setShadowLayer(12f, 0f, 0f, Color.BLACK)
         canvas.drawText("ALYA", cx, cy + textPaint.textSize * 0.35f, textPaint)
