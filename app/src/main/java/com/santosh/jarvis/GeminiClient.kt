@@ -1,5 +1,6 @@
 package com.santosh.jarvis
 
+import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -8,19 +9,49 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
-class GeminiClient(private val executor: PhoneActionExecutor) {
+class GeminiClient(private val context: Context, private val executor: PhoneActionExecutor) {
 
+    private val prefs = context.getSharedPreferences("jarvis_prefs", Context.MODE_PRIVATE)
     private val client = OkHttpClient.Builder()
         .connectTimeout(30, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
         .build()
 
-    private val chatHistory = mutableListOf<JSONObject>()
+    private fun loadHistoryArray(): JSONArray {
+        return JSONArray(prefs.getString("persistent_chat_1000", "[]") ?: "[]")
+    }
+
+    private fun saveHistoryTurn(role: String, text: String) {
+        val arr = loadHistoryArray()
+        arr.put(JSONObject().put("role", role).put("text", text))
+        val trimmed = JSONArray()
+        val start = maxOf(0, arr.length() - 1000)
+        for (i in start until arr.length()) trimmed.put(arr.getJSONObject(i))
+        prefs.edit().putString("persistent_chat_1000", trimmed.toString()).apply()
+    }
+
+    fun getHistoryCount(): Int = loadHistoryArray().length()
+
+    fun getFormattedHistory(): String {
+        val arr = loadHistoryArray()
+        if (arr.length() == 0) return "अभी कोई चैट इतिहास सेव नहीं है।"
+        val sb = StringBuilder()
+        val start = maxOf(0, arr.length() - 40)
+        for (i in arr.length() - 1 downTo start) {
+            val obj = arr.getJSONObject(i)
+            val who = if (obj.optString("role") == "user") "आप" else "आलिया"
+            sb.append(who).append(": ").append(obj.optString("text")).append("\n\n")
+        }
+        return sb.toString().trim()
+    }
 
     fun clearHistory() {
-        chatHistory.clear()
+        prefs.edit().remove("persistent_chat_1000").apply()
     }
 
     private fun toolsJson(): JSONArray {
@@ -39,17 +70,23 @@ class GeminiClient(private val executor: PhoneActionExecutor) {
         addTool("make_call", "Call a phone number", JSONObject().put("phone_number", JSONObject().put("type", "STRING")), listOf("phone_number"))
         addTool("send_sms", "Send SMS to a phone number", JSONObject().put("phone_number", JSONObject().put("type", "STRING")).put("message", JSONObject().put("type", "STRING")), listOf("phone_number", "message"))
         addTool("send_whatsapp", "Send WhatsApp message to a phone number with country code", JSONObject().put("phone_number", JSONObject().put("type", "STRING")).put("message", JSONObject().put("type", "STRING")), listOf("phone_number", "message"))
-        addTool("open_app", "Open an installed app by name", JSONObject().put("app_name", JSONObject().put("type", "STRING")), listOf("app_name"))
+        addTool("open_app", "Open an installed app by name (e.g. Instagram, WhatsApp, YouTube)", JSONObject().put("app_name", JSONObject().put("type", "STRING")), listOf("app_name"))
+        addTool("list_installed_apps", "List installed launchable apps on the phone", JSONObject().put("list", JSONObject().put("type", "BOOLEAN")), emptyList())
         addTool("search_youtube", "Search for videos or songs directly on YouTube", JSONObject().put("query", JSONObject().put("type", "STRING")), listOf("query"))
         addTool("web_search", "Search Google in browser", JSONObject().put("query", JSONObject().put("type", "STRING")), listOf("query"))
+        addTool("open_url", "Open a website URL in browser", JSONObject().put("url", JSONObject().put("type", "STRING")), listOf("url"))
         addTool("open_maps", "Search or navigate to a place in Google Maps", JSONObject().put("place", JSONObject().put("type", "STRING")), listOf("place"))
+        addTool("get_weather", "Get live weather for any city", JSONObject().put("city", JSONObject().put("type", "STRING")), listOf("city"))
+        addTool("open_other_ai", "Open another AI (chatgpt, claude, gemini, perplexity, image) with prompt copied", JSONObject().put("target", JSONObject().put("type", "STRING")).put("prompt", JSONObject().put("type", "STRING")), listOf("target", "prompt"))
         addTool("set_alarm", "Set an alarm (24h hour and minute)", JSONObject().put("hour", JSONObject().put("type", "INTEGER")).put("minute", JSONObject().put("type", "INTEGER")).put("label", JSONObject().put("type", "STRING")), listOf("hour", "minute", "label"))
         addTool("set_timer", "Set a countdown timer in seconds", JSONObject().put("seconds", JSONObject().put("type", "INTEGER")).put("message", JSONObject().put("type", "STRING")), listOf("seconds", "message"))
         addTool("toggle_flashlight", "Turn phone flashlight/torch ON or OFF", JSONObject().put("turn_on", JSONObject().put("type", "BOOLEAN")), listOf("turn_on"))
         addTool("adjust_volume", "Change phone media volume: up, down, mute, unmute, max", JSONObject().put("action", JSONObject().put("type", "STRING")), listOf("action"))
+        addTool("control_media", "Control music/video playback: play_pause, next, previous", JSONObject().put("action", JSONObject().put("type", "STRING")), listOf("action"))
         addTool("open_camera", "Open the phone camera", JSONObject().put("open", JSONObject().put("type", "BOOLEAN")), emptyList())
         addTool("open_system_settings", "Open phone settings: wifi, bluetooth, display, sound, battery, accessibility, main", JSONObject().put("section", JSONObject().put("type", "STRING")), listOf("section"))
         addTool("get_device_status", "Check battery percent, charging state, torch state, accessibility status, and current time", JSONObject().put("check", JSONObject().put("type", "BOOLEAN")), emptyList())
+        addTool("get_activity_log", "Get list of recent actions Alya performed", JSONObject().put("check", JSONObject().put("type", "BOOLEAN")), emptyList())
         addTool("remember_fact", "Save a personal fact in memory", JSONObject().put("key", JSONObject().put("type", "STRING")).put("value", JSONObject().put("type", "STRING")), listOf("key", "value"))
         addTool("screen_action", "Control phone screen via Accessibility (home, back, notifications, quick_settings, click, type, scroll_down, scroll_up, read_screen)", JSONObject().put("action", JSONObject().put("type", "STRING")).put("text", JSONObject().put("type", "STRING")), listOf("action"))
 
@@ -63,16 +100,22 @@ class GeminiClient(private val executor: PhoneActionExecutor) {
             "send_sms" -> executor.sendSms(args.optString("phone_number"), args.optString("message"))
             "send_whatsapp" -> executor.sendWhatsApp(args.optString("phone_number"), args.optString("message"))
             "open_app" -> executor.openApp(args.optString("app_name"))
+            "list_installed_apps" -> executor.listInstalledApps()
             "search_youtube" -> executor.searchYouTube(args.optString("query"))
             "web_search" -> executor.webSearch(args.optString("query"))
+            "open_url" -> executor.openUrl(args.optString("url"))
             "open_maps" -> executor.openMaps(args.optString("place"))
+            "get_weather" -> executor.getWeather(args.optString("city", "Lucknow"))
+            "open_other_ai" -> executor.openOtherAi(args.optString("target", "chatgpt"), args.optString("prompt"))
             "set_alarm" -> executor.setAlarm(args.optInt("hour", 7), args.optInt("minute", 0), args.optString("label", "Alya"))
             "set_timer" -> executor.setTimer(args.optInt("seconds", 60), args.optString("message", "Alya Timer"))
             "toggle_flashlight" -> executor.toggleFlashlight(args.optBoolean("turn_on", true))
             "adjust_volume" -> executor.adjustVolume(args.optString("action", "up"))
+            "control_media" -> executor.controlMedia(args.optString("action", "play_pause"))
             "open_camera" -> executor.openCamera()
             "open_system_settings" -> executor.openSystemSettings(args.optString("section", "main"))
             "get_device_status" -> executor.getDeviceStatus()
+            "get_activity_log" -> JSONObject().put("log", executor.getActivityLogSummary())
             "remember_fact" -> executor.saveMemory(args.optString("key"), args.optString("value"))
             "screen_action" -> executor.screenAction(args.optString("action"), args.optString("text"))
             else -> JSONObject().put("error", "unknown_tool")
@@ -80,16 +123,21 @@ class GeminiClient(private val executor: PhoneActionExecutor) {
     }
 
     suspend fun ask(apiKey: String, prompt: String, langCode: String, voicePersona: String): String = withContext(Dispatchers.IO) {
-        if (apiKey.isBlank()) return@withContext "कृपया पहले API Key बटन दबाकर अपनी Gemini API Key डालें।"
+        if (apiKey.isBlank()) return@withContext "कृपया Settings में जाकर अपनी Gemini API Key डालें।"
 
         val url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=$apiKey"
-        val sysText = "You are Alya (Alya AI) v3.0 Advanced, a futuristic native Android AI agent and expert coding assistant. Reply in language '$langCode' (for hi-IN use natural Hindi). Voice: $voicePersona. STRICT RULE: In normal conversation and app names, NEVER use markdown symbols like **, *, #, or backticks (`). Write plain, direct, clean text without any stars or dots around words. Only use ```language ... ``` blocks when the user asks for programming code. If user gives a person name for call/SMS/WhatsApp, first call find_contact then call/message them. Use your tools whenever asked.\nMemory: ${executor.getMemorySummary()}"
+        val liveNow = SimpleDateFormat("EEEE, dd MMMM yyyy, hh:mm a", Locale.getDefault()).format(Date())
+        val genderRule = if (voicePersona.contains("Female")) "Speak as a warm, helpful female assistant (use female Hindi grammar like करूँगी, बताती हूँ)." else "Speak as a helpful male assistant (use male Hindi grammar like करूँगा, बताता हूँ)."
+        val sysText = "You are Alya (Alya AI) v5.0 Final, a futuristic native Android Super-AI agent and coding assistant. Current real date & time: $liveNow. Reply in language '$langCode' (for hi-IN use natural Hindi). $genderRule STRICT RULE: In normal conversation and app names, NEVER use markdown symbols like **, *, #, or backticks (`). Write plain, direct, clean text without any stars or dots around words. Only use ```language ... ``` blocks when writing programming code. You can read screen messages (screen_action read_screen), type replies (screen_action type), click buttons (screen_action click), check weather (get_weather), open other AIs (open_other_ai), and lookup contacts (find_contact).\nMemory: ${executor.getMemorySummary()}"
 
-        chatHistory.add(JSONObject().put("role", "user").put("parts", JSONArray().put(JSONObject().put("text", prompt))))
-        while (chatHistory.size > 12) chatHistory.removeAt(0)
-
+        saveHistoryTurn("user", prompt)
+        val stored = loadHistoryArray()
         val contents = JSONArray()
-        for (item in chatHistory) contents.put(item)
+        val start = maxOf(0, stored.length() - 24)
+        for (i in start until stored.length()) {
+            val item = stored.getJSONObject(i)
+            contents.put(JSONObject().put("role", item.getString("role")).put("parts", JSONArray().put(JSONObject().put("text", item.getString("text")))))
+        }
 
         val body = JSONObject()
             .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", sysText))))
@@ -103,7 +151,7 @@ class GeminiClient(private val executor: PhoneActionExecutor) {
 
         var parts = responseJson.getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts")
         var step = 0
-        while (step < 3) {
+        while (step < 4) {
             var calledTool = false
             for (i in 0 until parts.length()) {
                 val part = parts.getJSONObject(i)
@@ -139,7 +187,7 @@ class GeminiClient(private val executor: PhoneActionExecutor) {
             reply.append(parts.getJSONObject(i).optString("text", ""))
         }
         val finalClean = cleanResponse(reply.toString()).ifBlank { "कार्य पूरा हो गया।" }
-        chatHistory.add(JSONObject().put("role", "model").put("parts", JSONArray().put(JSONObject().put("text", finalClean))))
+        saveHistoryTurn("model", finalClean)
         finalClean
     }
 
@@ -148,11 +196,8 @@ class GeminiClient(private val executor: PhoneActionExecutor) {
             val parts = raw.split("```")
             val sb = StringBuilder()
             for (i in parts.indices) {
-                if (i % 2 == 0) {
-                    sb.append(cleanPlainSegment(parts[i]))
-                } else {
-                    sb.append("\n```").append(parts[i]).append("```\n")
-                }
+                if (i % 2 == 0) sb.append(cleanPlainSegment(parts[i]))
+                else sb.append("\n```").append(parts[i]).append("```\n")
             }
             return sb.toString().trim()
         }

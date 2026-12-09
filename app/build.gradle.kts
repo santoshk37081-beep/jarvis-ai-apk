@@ -11,8 +11,8 @@ android {
         applicationId = "com.santosh.jarvis"
         minSdk = 26
         targetSdk = 34
-        versionCode = 3
-        versionName = "3.0-Advanced"
+        versionCode = 5
+        versionName = "5.0-Final"
     }
 
     buildTypes {

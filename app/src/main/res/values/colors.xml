@@ -1,7 +1,7 @@
 <resources>
-    <color name="jarvis_bg">#030712</color>
-    <color name="jarvis_panel">#0B1324</color>
+    <color name="jarvis_bg">#090714</color>
+    <color name="jarvis_panel">#131026</color>
     <color name="jarvis_cyan">#38BDF8</color>
-    <color name="jarvis_glow">#0EA5E9</color>
-    <color name="jarvis_text">#E2E8F0</color>
+    <color name="jarvis_purple">#A855F7</color>
+    <color name="jarvis_text">#F1F5F9</color>
 </resources>

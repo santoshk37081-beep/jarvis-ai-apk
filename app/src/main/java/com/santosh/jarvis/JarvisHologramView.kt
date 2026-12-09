@@ -43,7 +43,7 @@ class JarvisHologramView @JvmOverloads constructor(
     }
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
-        textSize = 20f
+        textSize = 21f
         typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
         letterSpacing = 0.14f
     }
@@ -77,9 +77,9 @@ class JarvisHologramView @JvmOverloads constructor(
         val maxR = min(width, height) * 0.36f
 
         val (primary, secondary, glow) = when (hudState) {
-            HudState.IDLE -> Triple("#38BDF8", "#0EA5E9", "#BAE6FD")
+            HudState.IDLE -> Triple("#A855F7", "#38BDF8", "#E9D5FF")
             HudState.LISTENING -> Triple("#10B981", "#34D399", "#A7F3D0")
-            HudState.THINKING -> Triple("#A855F7", "#22D3EE", "#E9D5FF")
+            HudState.THINKING -> Triple("#38BDF8", "#C084FC", "#BAE6FD")
         }
 
         ringPaint1.color = Color.parseColor(primary)
@@ -107,20 +107,17 @@ class JarvisHologramView @JvmOverloads constructor(
         )
         canvas.drawCircle(cx, cy, maxR * 0.65f * pulse, corePaint)
 
-        // Outer rotating arc segments
         val r1 = maxR
         rect.set(cx - r1, cy - r1, cx + r1, cy + r1)
         canvas.drawArc(rect, angle * speed, 72f, false, ringPaint1)
         canvas.drawArc(rect, angle * speed + 120f, 72f, false, ringPaint1)
         canvas.drawArc(rect, angle * speed + 240f, 72f, false, ringPaint1)
 
-        // Middle counter-rotating arc
         val r2 = maxR * 0.78f
         rect.set(cx - r2, cy - r2, cx + r2, cy + r2)
         canvas.drawArc(rect, -angle * 1.4f * speed, 135f, false, ringPaint2)
         canvas.drawArc(rect, -angle * 1.4f * speed + 180f, 135f, false, ringPaint2)
 
-        // Orbital dots on middle ring
         for (k in 0 until 2) {
             val orbRad = Math.toRadians((angle * 1.8f * speed + k * 180f).toDouble())
             val ox = cx + r2 * cos(orbRad).toFloat()
@@ -128,7 +125,6 @@ class JarvisHologramView @JvmOverloads constructor(
             canvas.drawCircle(ox, oy, 4.5f, ringPaint3)
         }
 
-        // Inner tick circle
         val r3 = maxR * 0.56f
         for (i in 0 until 12) {
             val rad = Math.toRadians((i * 30f + angle * 0.8f).toDouble())
@@ -139,10 +135,8 @@ class JarvisHologramView @JvmOverloads constructor(
             canvas.drawLine(x1, y1, x2, y2, ringPaint3)
         }
 
-        // Core label
         canvas.drawText("ALYA", cx, cy + 7f, textPaint)
 
-        // Side holographic waveform bars
         val barCount = 8
         val amp = if (hudState == HudState.IDLE) 8f else 24f
         for (i in 0 until barCount) {

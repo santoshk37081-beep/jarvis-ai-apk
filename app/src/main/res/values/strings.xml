@@ -1,4 +1,4 @@
 <resources>
     <string name="app_name">Alya AI</string>
-    <string name="accessibility_desc">Allows Alya AI to read screen elements, scroll, type, and perform tap/back/home actions.</string>
+    <string name="accessibility_desc">Allows Alya AI to read screen messages, type replies, scroll, and perform tap/back/home actions.</string>
 </resources>

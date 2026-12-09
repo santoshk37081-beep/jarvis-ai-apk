@@ -57,11 +57,11 @@ class JarvisAccessibilityService : AccessibilityService() {
         val root = rootInActiveWindow ?: return ""
         val sb = StringBuilder()
         collectText(root, sb)
-        return sb.toString().take(900)
+        return sb.toString().take(1200)
     }
 
     private fun collectText(node: AccessibilityNodeInfo?, sb: StringBuilder) {
-        if (node == null || sb.length >= 900) return
+        if (node == null || sb.length >= 1200) return
         if (!node.text.isNullOrBlank()) sb.append(node.text).append(" | ")
         for (i in 0 until node.childCount) collectText(node.getChild(i), sb)
     }
