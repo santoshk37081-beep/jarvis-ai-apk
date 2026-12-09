@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.media.AudioManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -133,8 +134,13 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         val btnAutoMic = findViewById<Button>(R.id.btnAutoMic)
         btnAutoMic.setOnClickListener {
             autoMicEnabled = !autoMicEnabled
-            btnAutoMic.text = if (autoMicEnabled) "Auto Mic: ON" else "Auto Mic: OFF"
-            if (autoMicEnabled) startContinuousListening() else stopContinuousListening()
+            btnAutoMic.text = if (autoMicEnabled) "Hey Alya: ON" else "Auto Mic: OFF"
+            if (autoMicEnabled) {
+                Toast.makeText(this, "अब 'हे आलिया' बोलकर कोई भी कमांड दें", Toast.LENGTH_SHORT).show()
+                startContinuousListening()
+            } else {
+                stopContinuousListening()
+            }
         }
 
         findViewById<Button>(R.id.btnQuickStopVoice).setOnClickListener {
@@ -222,8 +228,20 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 3500L)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 3000L)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 3000L)
         }
         speechLauncher.launch(intent)
+    }
+
+    private fun setBeepMute(mute: Boolean) {
+        try {
+            val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            val flag = if (mute) AudioManager.ADJUST_MUTE else AudioManager.ADJUST_UNMUTE
+            am.adjustStreamVolume(AudioManager.STREAM_SYSTEM, flag, 0)
+            am.adjustStreamVolume(AudioManager.STREAM_NOTIFICATION, flag, 0)
+        } catch (_: Exception) {}
     }
 
     private fun startContinuousListening() {
@@ -237,19 +255,35 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         if (speechRecognizer == null) {
             speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this).apply {
                 setRecognitionListener(object : RecognitionListener {
-                    override fun onReadyForSpeech(params: Bundle?) { hologramView.hudState = JarvisHologramView.HudState.LISTENING }
+                    override fun onReadyForSpeech(params: Bundle?) {
+                        mainHandler.postDelayed({ setBeepMute(false) }, 250)
+                        hologramView.hudState = JarvisHologramView.HudState.LISTENING
+                    }
                     override fun onBeginningOfSpeech() {}
                     override fun onRmsChanged(rmsdB: Float) {}
                     override fun onBufferReceived(buffer: ByteArray?) {}
                     override fun onEndOfSpeech() {}
                     override fun onError(error: Int) {
-                        if (autoMicEnabled) mainHandler.postDelayed({ startContinuousListening() }, 600)
+                        setBeepMute(false)
+                        if (autoMicEnabled) mainHandler.postDelayed({ startContinuousListening() }, 1100)
                         else hologramView.hudState = JarvisHologramView.HudState.IDLE
                     }
                     override fun onResults(results: Bundle?) {
-                        val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
-                        if (!spoken.isNullOrBlank()) sendMessage(spoken)
-                        else if (autoMicEnabled) mainHandler.postDelayed({ startContinuousListening() }, 400)
+                        setBeepMute(false)
+                        val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim() ?: ""
+                        val lower = spoken.lowercase()
+                        val hasWakeWord = lower.contains("alya") || lower.contains("alia") || lower.contains("आलिया") || lower.contains("हे आलिया")
+                        if (spoken.isNotBlank() && hasWakeWord) {
+                            val cleanCmd = spoken
+                                .replace(Regex("(?i)(hey\s+)?(alya|alia)"), "")
+                                .replace("हे आलिया", "")
+                                .replace("आलिया", "")
+                                .trim()
+                                .ifBlank { spoken }
+                            sendMessage(cleanCmd)
+                        } else if (autoMicEnabled) {
+                            mainHandler.postDelayed({ startContinuousListening() }, 900)
+                        }
                     }
                     override fun onPartialResults(partialResults: Bundle?) {}
                     override fun onEvent(eventType: Int, params: Bundle?) {}
@@ -260,12 +294,17 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 3500L)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 3000L)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 3000L)
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
         }
         try {
+            setBeepMute(true)
             speechRecognizer?.startListening(intent)
         } catch (_: Exception) {
-            if (autoMicEnabled) mainHandler.postDelayed({ startContinuousListening() }, 800)
+            setBeepMute(false)
+            if (autoMicEnabled) mainHandler.postDelayed({ startContinuousListening() }, 1200)
         }
     }
 
@@ -413,7 +452,10 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             .replace("#", "")
             .replace("`", "")
         tts.language = Locale.forLanguageTag(lang)
-        tts.setPitch(if (persona.contains("Female")) 1.2f else 0.85f)
+        val isExcited = spokenOnly.contains("!") || spokenOnly.contains("वाह") || spokenOnly.contains("बिल्कुल")
+        val basePitch = if (persona.contains("Female")) 1.18f else 0.88f
+        tts.setPitch(if (isExcited) basePitch + 0.06f else basePitch)
+        tts.setSpeechRate(if (isExcited) 1.04f else 0.96f)
         tts.speak(spokenOnly.take(600), TextToSpeech.QUEUE_FLUSH, null, "alya_utt")
     }
 

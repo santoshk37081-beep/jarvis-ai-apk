@@ -85,7 +85,7 @@ class JarvisAccessibilityService : AccessibilityService() {
 
     fun typeAndSend(text: String): Boolean {
         if (!typeText(text)) return false
-        try { Thread.sleep(350) } catch (_: Exception) {}
+        try { Thread.sleep(150) } catch (_: Exception) {}
         val sendLabels = listOf("send", "भेजें", "post")
         for (label in sendLabels) {
             if (clickByText(label)) return true

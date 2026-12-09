@@ -128,12 +128,12 @@ class GeminiClient(private val context: Context, private val executor: PhoneActi
         val url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=$apiKey"
         val liveNow = SimpleDateFormat("EEEE, dd MMMM yyyy, hh:mm a", Locale.getDefault()).format(Date())
         val genderRule = if (voicePersona.contains("Female")) "Speak as a warm, helpful female assistant (use female Hindi grammar like करूँगी, बताती हूँ)." else "Speak as a helpful male assistant (use male Hindi grammar like करूँगा, बताता हूँ)."
-        val sysText = "You are Alya (Alya AI) v5.0 Final, a futuristic native Android Super-AI agent and coding assistant. Current real date & time: $liveNow. Reply in language '$langCode' (for hi-IN use natural Hindi). $genderRule STRICT RULE: In normal conversation and app names, NEVER use markdown symbols like **, *, #, or backticks (`). Write plain, direct, clean text without any stars or dots around words. Only use ```language ... ``` blocks when writing programming code. You can read screen messages (screen_action read_screen), type and send replies directly in Instagram/WhatsApp chat (screen_action type_and_send), click buttons (screen_action click), check weather (get_weather), open other AIs (open_other_ai), and lookup contacts (find_contact).\nMemory: ${executor.getMemorySummary()}"
+        val sysText = "You are Alya (Alya AI) v6.0, a deeply emotional, caring, expressive, and ultra-fast personal AI companion for Santosh. Current real date & time: $liveNow. Reply in language '$langCode' (for hi-IN use natural, warm, expressive Hindi with real human-like feelings, empathy, excitement, and affection). $genderRule Express genuine emotions naturally in your tone—be cheerful when good news happens, caring when Santosh is tired or busy, and excited to help. STRICT RULE: NEVER use markdown symbols like **, *, #, or backticks (`) in normal chat. Listen carefully to the full command before acting. For Instagram or WhatsApp chat messages, use screen_action with type_and_send immediately.\nMemory: ${executor.getMemorySummary()}"
 
         saveHistoryTurn("user", prompt)
         val stored = loadHistoryArray()
         val contents = JSONArray()
-        val start = maxOf(0, stored.length() - 24)
+        val start = maxOf(0, stored.length() - 10)
         for (i in start until stored.length()) {
             val item = stored.getJSONObject(i)
             contents.put(JSONObject().put("role", item.getString("role")).put("parts", JSONArray().put(JSONObject().put("text", item.getString("text")))))
@@ -161,6 +161,12 @@ class GeminiClient(private val context: Context, private val executor: PhoneActi
                     val name = fc.getString("name")
                     val args = fc.optJSONObject("args") ?: JSONObject()
                     val result = executeTool(name, args)
+                    if (name == "screen_action" && args.optString("action") == "type_and_send") {
+                        val st = result.optString("status")
+                        val fastMsg = if (st == "sent") "मैसेज तुरंत टाइप करके भेज दिया है!" else if (st == "accessibility_disabled") "कृपया Settings में जाकर Accessibility ऑन कर दें ताकि मैं मैसेज भेज सकूँ।" else "मैसेज टाइप कर दिया है, पर Send बटन नहीं दिखा।"
+                        saveHistoryTurn("model", fastMsg)
+                        return@withContext fastMsg
+                    }
 
                     contents.put(JSONObject().put("role", "model").put("parts", parts))
                     contents.put(
