@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">J.A.R.V.I.S. AI</string>
+    <string name="accessibility_desc">Allows Jarvis to read screen elements and perform tap, back, or home actions on your command.</string>
+</resources>
