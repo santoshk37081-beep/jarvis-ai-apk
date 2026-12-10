@@ -542,16 +542,16 @@ class AlyaMainViewModel(application: Application) : AndroidViewModel(application
         if (matched == null) {
             return false to ""
         }
-        val stripped = spokenRaw.replace(Regex("(?i)\b${Regex.escape(matched)}\b[,:\s]*"), "").trim()
+        val stripped = spokenRaw.replace(Regex("(?i)\\b${Regex.escape(matched)}\\b[,:\\s]*"), "").trim()
         return true to stripped.ifBlank { spokenRaw }
     }
 
     private fun cleanTextForTts(raw: String): String {
         return raw
             .replace(Regex("[\uD83C-\uDBFF\uDC00-\uDFFF]+"), " ")
-            .replace(Regex("[*#`~_\[\]|<>]+"), " ")
-            .replace(Regex("https?://\S+"), " ")
-            .replace(Regex("\s+"), " ")
+            .replace(Regex("[*#`~_\\[\\]|<>]+"), " ")
+            .replace(Regex("https?://\\S+"), " ")
+            .replace(Regex("\\s+"), " ")
             .trim()
     }
 
