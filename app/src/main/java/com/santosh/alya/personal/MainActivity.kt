@@ -111,18 +111,6 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         executor = PhoneActionExecutor(this)
         gemini = GeminiClient(db, executor)
         tts = TextToSpeech(this, this)
-        tts?.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
-            override fun onStart(utteranceId: String?) {}
-            override fun onError(utteranceId: String?) {}
-            override fun onDone(utteranceId: String?) {
-                if (utteranceId == "ALYA_PERSONAL_TTS" && prefs.getBoolean("auto_listen", false)) {
-                    runOnUiThread {
-                        hologramCore.isSpeaking = false
-                        startVoiceInput()
-                    }
-                }
-            }
-        })
 
         bindViews()
         applySavedTheme()
