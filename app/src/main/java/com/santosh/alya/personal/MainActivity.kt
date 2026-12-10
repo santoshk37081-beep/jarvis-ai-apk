@@ -251,7 +251,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
 
         findViewById<TextView>(R.id.btnScamScan).setOnClickListener {
-            val res = actionExecutor.analyzeScamMessage()
+            val res = executor.analyzeScamMessage()
             lastAlyaText = res
             tvHomeReply.text = res
             speak(res, "PROTECTIVE")
@@ -259,7 +259,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
 
         findViewById<TextView>(R.id.btnCleanPhone).setOnClickListener {
-            val res = actionExecutor.cleanPhoneCacheAndOpenCare()
+            val res = executor.cleanPhoneCacheAndOpenCare()
             lastAlyaText = res
             tvHomeReply.text = res
             speak(res, "HAPPY")

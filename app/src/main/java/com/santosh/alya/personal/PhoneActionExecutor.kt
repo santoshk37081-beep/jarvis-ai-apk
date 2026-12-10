@@ -366,21 +366,6 @@ class PhoneActionExecutor(private val context: Context) {
         }
     }
 
-    fun setAlarm(hour: Int, minute: Int, label: String): String {
-        return try {
-            val i = Intent(android.provider.AlarmClock.ACTION_SET_ALARM).apply {
-                putExtra(android.provider.AlarmClock.EXTRA_HOUR, hour.coerceIn(0, 23))
-                putExtra(android.provider.AlarmClock.EXTRA_MINUTES, minute.coerceIn(0, 59))
-                putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, label.ifBlank { "ALYA Alarm" })
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            context.startActivity(i)
-            "अलार्म सेट कर दिया संतोष ($hour:${minute.toString().padStart(2, '0')})।"
-        } catch (e: Exception) {
-            "अलार्म सेट नहीं हो सका: ${e.message}"
-        }
-    }
-
     fun setTimer(seconds: Int, label: String): String {
         return try {
             val i = Intent(android.provider.AlarmClock.ACTION_SET_TIMER).apply {
