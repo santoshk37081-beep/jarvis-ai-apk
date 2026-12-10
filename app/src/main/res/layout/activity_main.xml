@@ -48,7 +48,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="ALYA // TASK PRO v7.0"
+                    android:text="ALYA // POWER TASK v8.0"
                     android:textColor="#F8FAFC"
                     android:textSize="14sp"
                     android:textStyle="bold" />
@@ -316,7 +316,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="नमस्ते संतोष! ALYA Task Pro v7 तैयार है! — अब मैं कैमरा से देख सकती हूँ, लाइव टाइपिंग व कोडिंग कर सकती हूँ और 16 गहरे इमोशन महसूस कर सकती हूँ।"
+                            android:text="नमस्ते संतोष! ALYA Power Task v8 तैयार है! — अब मैं कैमरा से देख सकती हूँ, लाइव टाइपिंग व कोडिंग कर सकती हूँ और 16 गहरे इमोशन महसूस कर सकती हूँ।"
                             android:textColor="#F8FAFC"
                             android:textSize="13sp" />
                     </LinearLayout>
@@ -969,9 +969,54 @@
                             android:id="@+id/swAutoListen"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Auto-Listen Next Command"
+                            android:layout_marginBottom="8dp"
+                            android:text="Auto-Listen Next Command (Task Loop)"
                             android:textColor="#F8FAFC"
                             android:textSize="13sp" />
+
+                        <Switch
+                            android:id="@+id/swBatteryAlerts"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:checked="true"
+                            android:text="Battery &amp; Charging Voice Alerts (100% Full)"
+                            android:textColor="#34D399"
+                            android:textSize="13sp" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/btnScamScan"
+                                android:layout_width="0dp"
+                                android:layout_height="40dp"
+                                android:layout_marginEnd="6dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/pill_neon_btn"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center"
+                                android:text="Scam Scan"
+                                android:textColor="#FBBF24"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/btnCleanPhone"
+                                android:layout_width="0dp"
+                                android:layout_height="40dp"
+                                android:background="@drawable/pill_neon_btn"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center"
+                                android:text="Clean Cache &amp; RAM"
+                                android:textColor="#34D399"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
 
                         <TextView
                             android:id="@+id/tvPitchLabel"

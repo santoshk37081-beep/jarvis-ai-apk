@@ -68,7 +68,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private var speechRecognizer: SpeechRecognizer? = null
-    private var lastAlyaText = "नमस्ते संतोष! ALYA Task Pro v7 तैयार है!।"
+    private var lastAlyaText = "नमस्ते संतोष! ALYA Power Task v8 तैयार है!।"
     private var lastGeneratedCode: String? = null
 
     private val commandQueue = ArrayDeque<String>()
@@ -111,6 +111,18 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         executor = PhoneActionExecutor(this)
         gemini = GeminiClient(db, executor)
         tts = TextToSpeech(this, this)
+        tts?.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+            override fun onStart(utteranceId: String?) {}
+            override fun onError(utteranceId: String?) {}
+            override fun onDone(utteranceId: String?) {
+                if (utteranceId == "ALYA_PERSONAL_TTS" && prefs.getBoolean("auto_listen", false)) {
+                    runOnUiThread {
+                        hologramCore.isSpeaking = false
+                        startVoiceInput()
+                    }
+                }
+            }
+        })
 
         bindViews()
         applySavedTheme()
@@ -242,6 +254,27 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         swAutoListen.isChecked = prefs.getBoolean("auto_listen", false)
         swAutoListen.setOnCheckedChangeListener { _, checked ->
             prefs.edit().putBoolean("auto_listen", checked).apply()
+        }
+
+        val swBatteryAlerts = findViewById<Switch>(R.id.swBatteryAlerts)
+        swBatteryAlerts.isChecked = prefs.getBoolean("battery_alerts", true)
+        swBatteryAlerts.setOnCheckedChangeListener { _, checked ->
+            prefs.edit().putBoolean("battery_alerts", checked).apply()
+        }
+
+        findViewById<TextView>(R.id.btnScamScan).setOnClickListener {
+            val res = actionExecutor.analyzeScamMessage()
+            lastAlyaText = res
+            tvHomeReply.text = res
+            speak(res, "PROTECTIVE")
+            switchTab(0)
+        }
+
+        findViewById<TextView>(R.id.btnCleanPhone).setOnClickListener {
+            val res = actionExecutor.cleanPhoneCacheAndOpenCare()
+            lastAlyaText = res
+            tvHomeReply.text = res
+            speak(res, "HAPPY")
         }
 
         val tvPitchLabel = findViewById<TextView>(R.id.tvPitchLabel)

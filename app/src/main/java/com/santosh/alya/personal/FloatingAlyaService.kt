@@ -11,17 +11,79 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.app.NotificationCompat
 
-class FloatingAlyaService : Service() {
+class FloatingAlyaService : Service(), android.speech.tts.TextToSpeech.OnInitListener {
 
     private lateinit var windowManager: WindowManager
     private var rootView: LinearLayout? = null
     private var menuPanel: LinearLayout? = null
     private var menuExpanded = false
+    private var floatTts: android.speech.tts.TextToSpeech? = null
+    private var floatTtsReady = false
+    private var fullChargeAnnounced = false
+
+    private val batteryReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(ctx: android.content.Context?, intent: Intent?) {
+            val prefs = getSharedPreferences("alya_personal_prefs", MODE_PRIVATE)
+            if (!prefs.getBoolean("battery_alerts", true)) return
+            when (intent?.action) {
+                Intent.ACTION_POWER_CONNECTED -> {
+                    fullChargeAnnounced = false
+                    val now = System.currentTimeMillis()
+                    if (now - prefs.getLong("last_power_tts", 0L) > 2500L) {
+                        prefs.edit().putLong("last_power_tts", now).apply()
+                        speakAlert("संतोष, फोन चार्जिंग हो रहा है।")
+                    }
+                }
+                Intent.ACTION_POWER_DISCONNECTED -> {
+                    fullChargeAnnounced = false
+                    val now = System.currentTimeMillis()
+                    if (now - prefs.getLong("last_power_tts", 0L) > 2500L) {
+                        prefs.edit().putLong("last_power_tts", now).apply()
+                        speakAlert("संतोष, फोन चार्जिंग से हटा दिया गया है, अब चार्जिंग नहीं हो रहा है।")
+                    }
+                }
+                Intent.ACTION_BATTERY_CHANGED -> {
+                    val level = intent.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1)
+                    val scale = intent.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1)
+                    val plugged = intent.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0)
+                    val pct = (level * 100) / scale
+                    if (pct >= 100 && plugged != 0 && !fullChargeAnnounced) {
+                        fullChargeAnnounced = true
+                        speakAlert("संतोष, बैटरी 100 प्रतिशत फुल हो गई है, फोन चार्जर से उतार लो!")
+                    } else if (pct < 98) {
+                        fullChargeAnnounced = false
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onInit(status: Int) {
+        if (status == android.speech.tts.TextToSpeech.SUCCESS) {
+            floatTtsReady = true
+            floatTts?.language = java.util.Locale("hi", "IN")
+            floatTts?.setPitch(1.00f)
+            floatTts?.setSpeechRate(1.0f)
+        }
+    }
+
+    private fun speakAlert(msg: String) {
+        if (floatTtsReady) {
+            floatTts?.speak(msg, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "ALYA_BATT_TTS")
+        }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
+        floatTts = android.speech.tts.TextToSpeech(this, this)
+        val filter = android.content.IntentFilter().apply {
+            addAction(Intent.ACTION_POWER_CONNECTED)
+            addAction(Intent.ACTION_POWER_DISCONNECTED)
+            addAction(Intent.ACTION_BATTERY_CHANGED)
+        }
+        registerReceiver(batteryReceiver, filter)
         startForegroundNotification()
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         createFloatingHud()
@@ -101,6 +163,14 @@ class FloatingAlyaService : Service() {
         panel.addView(makeFloatBtn("Scroll Down", "#1E293B") {
             JarvisAccessibilityService.instance?.scrollScreen(false)
         })
+        panel.addView(makeFloatBtn("Scam Check", "#B45309") {
+            val res = PhoneActionExecutor(this).analyzeScamMessage()
+            speakAlert(res.take(220))
+        })
+        panel.addView(makeFloatBtn("Clean Phone", "#065F46") {
+            val res = PhoneActionExecutor(this).cleanPhoneCacheAndOpenCare()
+            speakAlert(res.take(180))
+        })
         panel.addView(makeFloatBtn("Close", "#991B1B") {
             stopSelf()
         })
@@ -163,9 +233,9 @@ class FloatingAlyaService : Service() {
     }
 
     override fun onDestroy() {
-        rootView?.let {
-            try { windowManager.removeView(it) } catch (_: Exception) {}
-        }
+        try { unregisterReceiver(batteryReceiver) } catch (_: Exception) {}
+        try { floatTts?.shutdown() } catch (_: Exception) {}
+        rootView?.let { try { windowManager.removeView(it) } catch (_: Exception) {} }
         super.onDestroy()
     }
 }

@@ -108,7 +108,16 @@ class GeminiClient(
             "- Open app: {\"action\":\"open_app\",\"app\":\"...\"}\n" +
             "- Screen control (read/scroll_up/scroll_down/click/back/home): {\"action\":\"screen\",\"op\":\"read\",\"target\":\"\"}\n" +
             "- Generate & save photo to Gallery: {\"action\":\"generate_image\",\"prompt\":\"detailed English image prompt\"}\n" +
+            "- Scam/Phishing message check: {\"action\":\"scam_check\",\"text\":\"optional message or blank to read screen\"}\n" +
+            "- Clean phone cache & open Device Care: {\"action\":\"clean_phone\"}\n" +
+            "- Flashlight ON/OFF: {\"action\":\"flashlight\",\"on\":true/false}\n" +
+            "- Set Alarm: {\"action\":\"alarm\",\"hour\":7,\"minute\":30,\"label\":\"Wake up\"}\n" +
+            "- Set Timer: {\"action\":\"timer\",\"seconds\":60,\"label\":\"Timer\"}\n" +
+            "- Volume (up/down/mute): {\"action\":\"volume\",\"dir\":\"up\"}\n" +
+            "- System Settings (wifi/bluetooth/storage): {\"action\":\"system_settings\",\"panel\":\"wifi\"}\n" +
+            "- Read Clipboard: {\"action\":\"clipboard\"}\n" +
             "- Web/URL: {\"action\":\"open_url\",\"url\":\"...\"}\n" +
+            "You may output 2 or more [ACTION]...[/ACTION] blocks in order for multi-step tasks!\n" +
             memoryBlock.toString()
 
         val contents = JSONArray()
@@ -174,27 +183,30 @@ class GeminiClient(
                 val detectedMood = match?.groupValues?.get(1) ?: "HAPPY"
                 replyText = replyText.replace(moodRegex, "").trim()
 
-                var actionNote = ""
+                val notes = mutableListOf<String>()
                 var pendingSend: PendingSendAction? = null
                 val actionRegex = Regex("\\[ACTION\\]([\\s\\S]*?)\\[/ACTION\\]")
                 val rawJsonRegex = Regex("```(?:json)?\\s*(\\{\\s*\"action\"[\\s\\S]*?\\})\\s*```|(\\{\\s*\"action\"\\s*:[^\\n\\r]*\\})")
-                val actMatch = actionRegex.find(replyText)
-                if (actMatch != null) {
-                    val actJsonStr = actMatch.groupValues[1].trim()
+                val matches = actionRegex.findAll(replyText).toList()
+                if (matches.isNotEmpty()) {
                     replyText = replyText.replace(actionRegex, "").trim()
-                    val parsed = parseOrExecuteAction(actJsonStr)
-                    actionNote = parsed.first
-                    pendingSend = parsed.second
+                    matches.forEachIndexed { idx, m ->
+                        if (idx > 0) try { Thread.sleep(900) } catch (_: Exception) {}
+                        val parsed = parseOrExecuteAction(m.groupValues[1].trim())
+                        if (parsed.first.isNotBlank()) notes.add(parsed.first)
+                        if (parsed.second != null) pendingSend = parsed.second
+                    }
                 } else {
                     val rawMatch = rawJsonRegex.find(replyText)
                     if (rawMatch != null) {
-                        val actJsonStr = (rawMatch.groupValues[1].ifBlank { rawMatch.groupValues[2] }).trim()
-                        replyText = replyText.replace(rawJsonRegex, "").trim()
-                        val parsed = parseOrExecuteAction(actJsonStr)
-                        actionNote = parsed.first
+                        val rawJson = (rawMatch.groupValues[1].ifBlank { rawMatch.groupValues[2] }).trim()
+                        replyText = replyText.replace(rawMatch.value, "").trim()
+                        val parsed = parseOrExecuteAction(rawJson)
+                        if (parsed.first.isNotBlank()) notes.add(parsed.first)
                         pendingSend = parsed.second
                     }
                 }
+                val actionNote = notes.joinToString("\n")
 
                 // Extract code block if present for Live Code Studio
                 val codeRegex = Regex("```(?:[a-zA-Z0-9_+-]*)\\n([\\s\\S]*?)```")
@@ -238,6 +250,14 @@ class GeminiClient(
                     val (msg, _) = executor.generateAndDownloadImage(obj.optString("prompt"))
                     msg to null
                 }
+                "scam_check" -> executor.analyzeScamMessage(obj.optString("text")) to null
+                "clean_phone" -> executor.cleanPhoneCacheAndOpenCare() to null
+                "flashlight" -> executor.setFlashlight(obj.optBoolean("on", true)) to null
+                "alarm" -> executor.setAlarm(obj.optInt("hour", 7), obj.optInt("minute", 0), obj.optString("label")) to null
+                "timer" -> executor.setTimer(obj.optInt("seconds", 60), obj.optString("label")) to null
+                "volume" -> executor.adjustVolume(obj.optString("dir", "up")) to null
+                "system_settings" -> executor.openSystemSettings(obj.optString("panel", "wifi")) to null
+                "clipboard" -> executor.readClipboardText() to null
                 "open_url" -> executor.openUrl(obj.optString("url")) to null
                 else -> "" to null
             }
