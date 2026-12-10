@@ -85,6 +85,13 @@ private fun AlyaAppRoot(vm: AlyaMainViewModel) {
     val messages by vm.messages.collectAsState()
     val isGenerating by vm.isGenerating.collectAsState()
     val voiceState by vm.voiceState.collectAsState()
+    val continuousMicMode by vm.continuousMicMode.collectAsState()
+    val availableVoices by vm.availableVoices.collectAsState()
+    val selectedVoiceName by vm.selectedVoiceName.collectAsState()
+    val musicGuardEnabled by vm.musicGuardEnabled.collectAsState()
+    val ownerLockEnabled by vm.ownerLockEnabled.collectAsState()
+    val wakeWords by vm.wakeWords.collectAsState()
+    val voiceProfileStatus by vm.voiceProfileStatus.collectAsState()
     val lastSpoken by vm.lastSpoken.collectAsState()
     val apiKey by vm.apiKey.collectAsState()
     val emotionEnabled by vm.emotionEnabled.collectAsState()
@@ -184,11 +191,18 @@ private fun AlyaAppRoot(vm: AlyaMainViewModel) {
                         VoiceScreen(
                             avatar = avatar,
                             voiceState = voiceState,
+                            continuousMicMode = continuousMicMode,
                             lastSpoken = lastSpoken,
                             isMuted = isMuted,
                             pitch = voicePitch,
                             speed = voiceSpeed,
                             languageTag = voiceLang,
+                            availableVoices = availableVoices,
+                            selectedVoiceName = selectedVoiceName,
+                            musicGuardEnabled = musicGuardEnabled,
+                            ownerLockEnabled = ownerLockEnabled,
+                            wakeWords = wakeWords,
+                            voiceProfileStatus = voiceProfileStatus,
                             animQuality = animQuality,
                             onBack = { nav.popBackStack() },
                             onOpenSettings = { nav.navigate("settings") },
@@ -197,7 +211,14 @@ private fun AlyaAppRoot(vm: AlyaMainViewModel) {
                             onToggleMute = { vm.toggleMute() },
                             onPitchChange = { vm.setVoicePitch(it) },
                             onSpeedChange = { vm.setVoiceSpeed(it) },
-                            onLanguageChange = { vm.setVoiceLang(it) }
+                            onResetNatural = { vm.resetNaturalVoice() },
+                            onLanguageChange = { vm.setVoiceLang(it) },
+                            onSelectVoice = { vm.selectVoice(it) },
+                            onTestVoice = { vm.speakText("नमस्ते संतोष, मेरी आवाज़ अब एकदम साफ़ और नेचुरल है।") },
+                            onSetMusicGuard = { vm.setMusicGuard(it) },
+                            onSetOwnerLock = { vm.setOwnerLock(it) },
+                            onSetWakeWords = { vm.setWakeWords(it) },
+                            onEnrollVoice = { vm.enrollOwnerVoice() }
                         )
                     }
                     composable("vision") {

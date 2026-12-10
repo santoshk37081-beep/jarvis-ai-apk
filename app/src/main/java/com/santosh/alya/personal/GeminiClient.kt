@@ -106,7 +106,7 @@ class GeminiClient(
             "- WhatsApp message: {\"action\":\"whatsapp\",\"target\":\"...\",\"message\":\"...\"}\n" +
             "- Call contact: {\"action\":\"call\",\"target\":\"...\"}\n" +
             "- Open app: {\"action\":\"open_app\",\"app\":\"...\"}\n" +
-            "- Screen control (read/scroll_up/scroll_down/click/back/home): {\"action\":\"screen\",\"op\":\"read\",\"target\":\"\"}\n" +
+            "- Screen control (read/scroll_up/scroll_down/click/tap_random/tap_center/back/home): {\"action\":\"screen\",\"op\":\"read\",\"target\":\"\"}\n" +
             "- Generate & save photo to Gallery: {\"action\":\"generate_image\",\"prompt\":\"detailed English image prompt\"}\n" +
             "- Scam/Phishing message check: {\"action\":\"scam_check\",\"text\":\"optional message or blank to read screen\"}\n" +
             "- Clean phone cache & open Device Care: {\"action\":\"clean_phone\"}\n" +

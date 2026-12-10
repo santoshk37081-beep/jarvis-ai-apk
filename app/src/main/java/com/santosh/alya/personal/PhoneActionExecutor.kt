@@ -94,26 +94,26 @@ class PhoneActionExecutor(private val context: Context) {
     }
 
     fun searchYouTubeAndPlay(query: String): String {
+        val clean = query.trim()
+        val isRandom = clean.isBlank() || clean.equals("random", true) || clean.contains("koi bhi", true) || clean.contains("any", true)
+        val searchQuery = if (isRandom) "latest hindi hit songs" else clean
         val intent = Intent(Intent.ACTION_SEARCH).apply {
             setPackage("com.google.android.youtube")
-            putExtra("query", query)
+            putExtra("query", searchQuery)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         return try {
             context.startActivity(intent)
-            try { Thread.sleep(2400) } catch (_: Exception) {}
+            try { Thread.sleep(2600) } catch (_: Exception) {}
             val acc = JarvisAccessibilityService.instance
             if (acc != null) {
-                val tapped = acc.clickByText(query.split(" ").firstOrNull() ?: "")
-                if (!tapped) {
-                    acc.clickFirstVideoCard()
-                }
+                acc.clickFirstVideoCard(random = isRandom)
             }
-            "YouTube पर '$query' चला दिया संतोष!"
+            if (isRandom) "YouTube पर रैंडम गाना चला दिया संतोष!" else "YouTube पर '$clean' चला दिया संतोष!"
         } catch (_: Exception) {
-            val url = "https://www.youtube.com/results?search_query=${URLEncoder.encode(query, "UTF-8")}"
+            val url = "https://www.youtube.com/results?search_query=${URLEncoder.encode(searchQuery, "UTF-8")}"
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            "YouTube ब्राउज़र में '$query' खोल दिया।"
+            "YouTube ब्राउज़र में '$searchQuery' खोल दिया।"
         }
     }
 
@@ -244,6 +244,8 @@ class PhoneActionExecutor(private val context: Context) {
             "scroll_up" -> { acc.scrollScreen(true); "स्क्रीन ऊपर स्क्रॉल की।" }
             "scroll_down" -> { acc.scrollScreen(false); "स्क्रीन नीचे स्क्रॉल की।" }
             "click" -> if (acc.clickByText(target)) "'$target' पर टैप कर दिया।" else "'$target' स्क्रीन पर नहीं मिला।"
+            "tap_random", "random_video" -> { acc.clickFirstVideoCard(random = true); "स्क्रीन पर रैंडम वीडियो/गाना क्लिक कर दिया।" }
+            "tap_center" -> { acc.tapAtRatio(0.5f, 0.45f); "स्क्रीन के बीच में टैप कर दिया।" }
             "type" -> typeTextVisibly(text, sendAfter = false)
             "type_send" -> typeTextVisibly(text, sendAfter = true)
             "back" -> { acc.goBack(); "वापस आ गई।" }

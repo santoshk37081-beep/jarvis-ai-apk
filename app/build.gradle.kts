@@ -11,8 +11,8 @@ android {
         applicationId = "com.santosh.alya.personal"
         minSdk = 26
         targetSdk = 34
-        versionCode = 10
-        versionName = "10.0-Futuristic"
+        versionCode = 12
+        versionName = "12.0-VoiceGuard"
     }
 
     signingConfigs {

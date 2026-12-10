@@ -174,26 +174,56 @@ class JarvisAccessibilityService : AccessibilityService() {
         return false
     }
 
-    fun clickFirstVideoCard(): Boolean {
-        val root = rootInActiveWindow ?: return false
-        return findClickableVideo(root, 0)
+    fun tapAtRatio(xRatio: Float, yRatio: Float): Boolean {
+        val dm = resources.displayMetrics
+        val x = (dm.widthPixels * xRatio).coerceIn(20f, dm.widthPixels - 20f)
+        val y = (dm.heightPixels * yRatio).coerceIn(100f, dm.heightPixels - 100f)
+        val path = Path().apply { moveTo(x, y) }
+        val stroke = GestureDescription.StrokeDescription(path, 0, 90)
+        return dispatchGesture(GestureDescription.Builder().addStroke(stroke).build(), null, null)
     }
 
-    private fun findClickableVideo(node: AccessibilityNodeInfo?, depth: Int): Boolean {
-        if (node == null || depth > 12) return false
+    fun clickFirstVideoCard(random: Boolean = false): Boolean {
+        val root = rootInActiveWindow
+        if (root != null) {
+            val candidates = mutableListOf<AccessibilityNodeInfo>()
+            val dm = resources.displayMetrics
+            collectVideoNodes(root, 0, dm.heightPixels, candidates)
+            if (candidates.isNotEmpty()) {
+                val chosen = if (random && candidates.size > 1) candidates.random() else candidates.first()
+                if (chosen.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true
+                val r = android.graphics.Rect()
+                chosen.getBoundsInScreen(r)
+                if (r.width() > 40 && r.height() > 40) {
+                    return tapAtRatio(r.centerX().toFloat() / dm.widthPixels, r.centerY().toFloat() / dm.heightPixels)
+                }
+            }
+        }
+        return tapAtRatio(0.5f, if (random) 0.62f else 0.34f)
+    }
+
+    private fun collectVideoNodes(node: AccessibilityNodeInfo?, depth: Int, screenH: Int, out: MutableList<AccessibilityNodeInfo>) {
+        if (node == null || depth > 22) return
         val cls = node.className?.toString() ?: ""
-        val desc = node.contentDescription?.toString() ?: ""
-        val text = node.text?.toString() ?: ""
-        val combined = (desc + " " + text).lowercase()
-        val looksLikeVideo = combined.contains("views") || combined.contains("ago") || combined.contains("minute") || combined.contains("second") || desc.length > 22
-        if (node.isClickable && looksLikeVideo && !combined.contains("search") && !combined.contains("filter") && !cls.contains("EditText")) {
-            node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-            return true
+        if (node.isClickable && !cls.contains("EditText")) {
+            val r = android.graphics.Rect()
+            node.getBoundsInScreen(r)
+            if (r.top > screenH * 0.17f && r.height() > 140 && r.width() > 260) {
+                val sb = StringBuilder()
+                collectText(node, sb)
+                val combined = sb.toString().lowercase()
+                val looksLikeVideo = combined.contains("views") || combined.contains("ago") ||
+                    combined.contains("minute") || combined.contains("second") ||
+                    combined.contains("watching") || combined.length > 20
+                if (looksLikeVideo && !combined.contains("search youtube") && !combined.contains("voice search")) {
+                    out.add(node)
+                    return
+                }
+            }
         }
         for (i in 0 until node.childCount) {
-            if (findClickableVideo(node.getChild(i), depth + 1)) return true
+            collectVideoNodes(node.getChild(i), depth + 1, screenH, out)
         }
-        return false
     }
 
     fun goBack(): Boolean = performGlobalAction(GLOBAL_ACTION_BACK)
