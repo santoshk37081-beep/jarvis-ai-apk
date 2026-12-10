@@ -11,8 +11,8 @@ android {
         applicationId = "com.santosh.alya.personal"
         minSdk = 26
         targetSdk = 34
-        versionCode = 4
-        versionName = "4.0-Personal"
+        versionCode = 6
+        versionName = "6.0-Sakura"
     }
 
     signingConfigs {

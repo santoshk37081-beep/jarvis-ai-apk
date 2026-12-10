@@ -150,7 +150,7 @@ class HologramCoreView @JvmOverloads constructor(
         }
         canvas.restore()
 
-        val rCore = maxR * 0.56f * pulse
+        val rCore = maxR * 0.58f * pulse
         corePaint.shader = RadialGradient(
             cx, cy, rCore,
             intArrayOf(Color.WHITE, activePrimary, activeSecondary, Color.TRANSPARENT),
@@ -158,6 +158,19 @@ class HologramCoreView @JvmOverloads constructor(
             Shader.TileMode.CLAMP
         )
         canvas.drawCircle(cx, cy, rCore, corePaint)
+
+        // Glowing rotating Sakuran rose-petal hologram layers
+        midRingPaint.color = Color.argb(170, 255, 220, 240)
+        midRingPaint.strokeWidth = maxR * 0.018f
+        canvas.save()
+        canvas.rotate(angleOuter * 0.7f, cx, cy)
+        val petalR = rCore * 0.62f
+        for (p in 0 until 6) {
+            canvas.rotate(60f, cx, cy)
+            val pr = RectF(cx - petalR * 0.5f, cy - petalR, cx + petalR * 0.5f, cy + petalR * 0.1f)
+            canvas.drawOval(pr, midRingPaint)
+        }
+        canvas.restore()
 
         if (isListening || isSpeaking) {
             wavePaint.color = activePrimary

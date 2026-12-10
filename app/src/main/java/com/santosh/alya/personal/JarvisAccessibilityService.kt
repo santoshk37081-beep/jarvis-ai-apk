@@ -157,6 +157,25 @@ class JarvisAccessibilityService : AccessibilityService() {
         return dispatchGesture(gesture, null, null)
     }
 
+    fun clickFirstVideoCard(): Boolean {
+        val root = rootInActiveWindow ?: return false
+        return findClickableVideo(root, 0)
+    }
+
+    private fun findClickableVideo(node: AccessibilityNodeInfo?, depth: Int): Boolean {
+        if (node == null || depth > 8) return false
+        val cls = node.className?.toString() ?: ""
+        val desc = node.contentDescription?.toString() ?: ""
+        if (node.isClickable && desc.length > 15 && !desc.lowercase().contains("search") && !cls.contains("EditText")) {
+            node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+            return true
+        }
+        for (i in 0 until node.childCount) {
+            if (findClickableVideo(node.getChild(i), depth + 1)) return true
+        }
+        return false
+    }
+
     fun goBack(): Boolean = performGlobalAction(GLOBAL_ACTION_BACK)
     fun goHome(): Boolean = performGlobalAction(GLOBAL_ACTION_HOME)
 }

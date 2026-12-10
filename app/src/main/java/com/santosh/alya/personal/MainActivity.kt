@@ -68,7 +68,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private var speechRecognizer: SpeechRecognizer? = null
-    private var lastAlyaText = "नमस्ते संतोष! ALYA Personal v4 तैयार है।"
+    private var lastAlyaText = "नमस्ते संतोष! ALYA Sakura v6 तैयार है — Task Mode और Live Keyboard Typing के साथ!।"
     private var lastGeneratedCode: String? = null
 
     private val commandQueue = ArrayDeque<String>()
@@ -176,7 +176,13 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         findViewById<TextView>(R.id.btnHudCamera).setOnClickListener { launchCameraVision() }
         findViewById<TextView>(R.id.btnHudLiveType).setOnClickListener { showLiveTypingDialog() }
         findViewById<TextView>(R.id.btnHudLiveCode).setOnClickListener { showLiveCodeStudioDialog() }
-        findViewById<TextView>(R.id.btnHudEmotion).setOnClickListener { showEmotionPickerDialog() }
+        findViewById<TextView>(R.id.btnHudQuickApp).setOnClickListener { showQuickAppLauncherDialog() }
+        findViewById<TextView>(R.id.btnHudReadScreen).setOnClickListener {
+            val txt = executor.screenAction("read")
+            tvHomeReply.text = txt
+            speak(txt, "ROBOTIC")
+        }
+        findViewById<TextView>(R.id.btnHudEmotion).setOnClickListener { toggleOrPickMoodDialog() }
         findViewById<TextView>(R.id.btnHudFloat).setOnClickListener { toggleFloatingCore() }
         findViewById<TextView>(R.id.btnHudStopVoice).setOnClickListener { stopSpeaking() }
 
@@ -455,7 +461,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
 
     private fun applySavedTheme() {
-        when (prefs.getString("theme_name", "CYAN")) {
+        when (prefs.getString("theme_name", "SAKURA")) {
             "CRIMSON" -> {
                 rootFrame.setBackgroundColor(Color.parseColor("#130609"))
                 hologramCore.themePrimaryColor = Color.parseColor("#F87171")
@@ -556,7 +562,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     showConfirmSendDialog(reply.pendingSend)
                 }
             } finally {
-                tvCorePrompt.text = if (emotionOn) "TAP CORE TO TALK • 52+ EXTREME EMOTIONS" else "ROBOTIC COMMAND MODE • READY"
+                tvCorePrompt.text = if (emotionOn) "TAP CORE TO TALK • HOLOGRAM READY" else "ROBOTIC COMMAND MODE • READY"
                 isProcessingCommand = false
                 if (commandQueue.isNotEmpty()) {
                     val next = commandQueue.removeFirst()
@@ -674,6 +680,43 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             .show()
     }
 
+    private fun showQuickAppLauncherDialog() {
+        val apps = arrayOf("Instagram", "YouTube", "WhatsApp", "ChatGPT", "Gemini", "Termux", "Camera", "Settings")
+        AlertDialog.Builder(this)
+            .setTitle("Open App Instantly")
+            .setItems(apps) { _, which ->
+                val chosen = apps[which]
+                val res = executor.openApp(chosen)
+                tvHomeReply.text = res
+                Toast.makeText(this, res, Toast.LENGTH_SHORT).show()
+            }
+            .show()
+    }
+
+    private fun toggleOrPickMoodDialog() {
+        val isEmotionOn = prefs.getBoolean("emotion_enabled", true)
+        val options = arrayOf(
+            if (isEmotionOn) "Switch to Robotic Command Mode (Emotions OFF)" else "Switch to Emotion Mode (Emotions ON)",
+            "Choose Specific Mood"
+        )
+        AlertDialog.Builder(this)
+            .setTitle("Mode & Mood Control")
+            .setItems(options) { _, which ->
+                if (which == 0) {
+                    val nextState = !isEmotionOn
+                    prefs.edit().putBoolean("emotion_enabled", nextState).apply()
+                    findViewById<Switch>(R.id.swEmotionMode).isChecked = nextState
+                    val m = if (nextState) "HAPPY" else "ROBOTIC"
+                    hologramCore.currentMood = m
+                    tvTopStatus.text = "SANTOSH • MOOD: $m • READY"
+                    Toast.makeText(this, if (nextState) "Emotion Mode ON" else "Robotic Mode ON", Toast.LENGTH_SHORT).show()
+                } else {
+                    showEmotionPickerDialog()
+                }
+            }
+            .show()
+    }
+
     private fun showEmotionPickerDialog() {
         val moods = arrayOf(
             "HAPPY", "ECSTATIC", "OVERJOYED", "BLISSFUL", "CARING", "DEEPLY_CARING", "MOTHERLY",
@@ -685,7 +728,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             "HEARTBROKEN", "WORRIED", "ANXIOUS", "JEALOUS", "ANGRY", "FURIOUS", "SULKING", "HURT", "SHOCKED"
         )
         AlertDialog.Builder(this)
-            .setTitle("52 Extreme Emotions Matrix")
+            .setTitle("Select Emotion Mood")
             .setItems(moods) { _, which ->
                 val chosen = moods[which]
                 hologramCore.currentMood = chosen
@@ -755,7 +798,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 override fun onEndOfSpeech() { hologramCore.isListening = false }
                 override fun onError(error: Int) {
                     hologramCore.isListening = false
-                    tvCorePrompt.text = "TAP CORE TO TALK • 52+ EXTREME EMOTIONS"
+                    tvCorePrompt.text = "TAP CORE TO TALK • HOLOGRAM READY"
                 }
                 override fun onResults(results: Bundle?) {
                     hologramCore.isListening = false
@@ -764,7 +807,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                         addChatBubble(spoken, isUser = true)
                         enqueueOrRun(spoken)
                     } else {
-                        tvCorePrompt.text = "TAP CORE TO TALK • 52+ EXTREME EMOTIONS"
+                        tvCorePrompt.text = "TAP CORE TO TALK • HOLOGRAM READY"
                     }
                 }
                 override fun onPartialResults(partialResults: Bundle?) {}

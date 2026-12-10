@@ -102,7 +102,13 @@ class PhoneActionExecutor(private val context: Context) {
         return try {
             context.startActivity(intent)
             try { Thread.sleep(2400) } catch (_: Exception) {}
-            JarvisAccessibilityService.instance?.clickByText(query.split(" ").firstOrNull() ?: "")
+            val acc = JarvisAccessibilityService.instance
+            if (acc != null) {
+                val tapped = acc.clickByText(query.split(" ").firstOrNull() ?: "")
+                if (!tapped) {
+                    acc.clickFirstVideoCard()
+                }
+            }
             "YouTube पर '$query' चला दिया संतोष!"
         } catch (_: Exception) {
             val url = "https://www.youtube.com/results?search_query=${URLEncoder.encode(query, "UTF-8")}"

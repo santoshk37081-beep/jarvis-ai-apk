@@ -3,7 +3,7 @@
     android:id="@+id/rootFrame"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#060913">
+    android:background="#0F0518">
 
     <ImageView
         android:id="@+id/ivCustomBg"
@@ -48,7 +48,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="ALYA // PERSONAL v4.0"
+                    android:text="ALYA // SAKURA v6.0"
                     android:textColor="#F8FAFC"
                     android:textSize="14sp"
                     android:textStyle="bold" />
@@ -118,11 +118,11 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="TAP CORE TO TALK • 52+ EXTREME EMOTIONS"
+                            android:text="TAP CORE TO TALK • HOLOGRAM READY"
                             android:textColor="#94A3B8"
                             android:textSize="11sp" />
 
-                        <!-- RADIAL ROW 1: Voice Talk & Camera See Me -->
+                        <!-- WORK ROW 1: Voice Talk & Camera Look -->
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -132,7 +132,7 @@
                             <TextView
                                 android:id="@+id/btnHudTalk"
                                 android:layout_width="0dp"
-                                android:layout_height="40dp"
+                                android:layout_height="42dp"
                                 android:layout_marginEnd="6dp"
                                 android:layout_weight="1"
                                 android:background="@drawable/pill_violet_btn"
@@ -147,7 +147,7 @@
                             <TextView
                                 android:id="@+id/btnHudCamera"
                                 android:layout_width="0dp"
-                                android:layout_height="40dp"
+                                android:layout_height="42dp"
                                 android:layout_marginStart="6dp"
                                 android:layout_weight="1"
                                 android:background="@drawable/pill_neon_btn"
@@ -160,7 +160,7 @@
                                 android:textStyle="bold" />
                         </LinearLayout>
 
-                        <!-- RADIAL ROW 2: Live Typing & Live Coding -->
+                        <!-- WORK ROW 2: Live Typing & Live Code -->
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -198,7 +198,45 @@
                                 android:textStyle="bold" />
                         </LinearLayout>
 
-                        <!-- RADIAL ROW 3: Emotion Mood & Floating Core -->
+                        <!-- WORK ROW 3: Open App & Read Screen -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/btnHudQuickApp"
+                                android:layout_width="0dp"
+                                android:layout_height="40dp"
+                                android:layout_marginEnd="6dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/pill_neon_btn"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center"
+                                android:text="Open App"
+                                android:textColor="#38BDF8"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/btnHudReadScreen"
+                                android:layout_width="0dp"
+                                android:layout_height="40dp"
+                                android:layout_marginStart="6dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/pill_neon_btn"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center"
+                                android:text="Read Screen"
+                                android:textColor="#FBBF24"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <!-- WORK ROW 4: Robotic / Emotion Toggle & Floating Core -->
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -215,9 +253,10 @@
                                 android:clickable="true"
                                 android:focusable="true"
                                 android:gravity="center"
-                                android:text="52+ Emotions"
+                                android:text="Task / Robotic"
                                 android:textColor="#F472B6"
-                                android:textSize="11sp" />
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
 
                             <TextView
                                 android:id="@+id/btnHudFloat"
@@ -231,7 +270,8 @@
                                 android:gravity="center"
                                 android:text="Floating Core"
                                 android:textColor="#E2E8F0"
-                                android:textSize="11sp" />
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
                         </LinearLayout>
                     </LinearLayout>
 
@@ -276,7 +316,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="नमस्ते संतोष! ALYA Personal v4 तैयार है — अब मैं कैमरा से देख सकती हूँ, लाइव टाइपिंग व कोडिंग कर सकती हूँ और 16 गहरे इमोशन महसूस कर सकती हूँ।"
+                            android:text="नमस्ते संतोष! ALYA Sakura v6 तैयार है — Task Mode और Live Keyboard Typing के साथ! — अब मैं कैमरा से देख सकती हूँ, लाइव टाइपिंग व कोडिंग कर सकती हूँ और 16 गहरे इमोशन महसूस कर सकती हूँ।"
                             android:textColor="#F8FAFC"
                             android:textSize="13sp" />
                     </LinearLayout>
@@ -921,7 +961,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginBottom="8dp"
                             android:checked="true"
-                            android:text="Emotion Mode (OFF = Robotic Command Mode)"
+                            android:text="Emotion Mode (OFF = Task / Robotic Mode)"
                             android:textColor="#22D3EE"
                             android:textSize="13sp" />
 
