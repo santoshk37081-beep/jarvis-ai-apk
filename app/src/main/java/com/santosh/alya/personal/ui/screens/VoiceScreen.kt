@@ -283,8 +283,6 @@ fun VoiceScreen(
             }
         }
 
-        }
-
         Spacer(Modifier.height(14.dp))
 
         // Owner Voice Lock & Music Guard
