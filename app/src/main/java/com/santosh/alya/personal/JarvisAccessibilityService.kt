@@ -145,16 +145,33 @@ class JarvisAccessibilityService : AccessibilityService() {
     fun scrollScreen(scrollUp: Boolean): Boolean {
         val dm = resources.displayMetrics
         val cx = dm.widthPixels / 2f
-        val startY = if (scrollUp) dm.heightPixels * 0.30f else dm.heightPixels * 0.75f
-        val endY = if (scrollUp) dm.heightPixels * 0.78f else dm.heightPixels * 0.25f
+        val startY = if (scrollUp) dm.heightPixels * 0.28f else dm.heightPixels * 0.78f
+        val endY = if (scrollUp) dm.heightPixels * 0.80f else dm.heightPixels * 0.22f
 
         val path = Path().apply {
             moveTo(cx, startY)
             lineTo(cx, endY)
         }
-        val stroke = GestureDescription.StrokeDescription(path, 0L, 420L)
+        val stroke = GestureDescription.StrokeDescription(path, 0L, 520L)
         val gesture = GestureDescription.Builder().addStroke(stroke).build()
-        return dispatchGesture(gesture, null, null)
+        val dispatched = dispatchGesture(gesture, null, null)
+
+        val root = rootInActiveWindow
+        if (root != null) {
+            scrollFirstScrollableNode(root, if (scrollUp) AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD else AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
+        }
+        return dispatched
+    }
+
+    private fun scrollFirstScrollableNode(node: AccessibilityNodeInfo?, action: Int): Boolean {
+        if (node == null) return false
+        if (node.isScrollable) {
+            return node.performAction(action)
+        }
+        for (i in 0 until node.childCount) {
+            if (scrollFirstScrollableNode(node.getChild(i), action)) return true
+        }
+        return false
     }
 
     fun clickFirstVideoCard(): Boolean {
@@ -163,10 +180,13 @@ class JarvisAccessibilityService : AccessibilityService() {
     }
 
     private fun findClickableVideo(node: AccessibilityNodeInfo?, depth: Int): Boolean {
-        if (node == null || depth > 8) return false
+        if (node == null || depth > 12) return false
         val cls = node.className?.toString() ?: ""
         val desc = node.contentDescription?.toString() ?: ""
-        if (node.isClickable && desc.length > 15 && !desc.lowercase().contains("search") && !cls.contains("EditText")) {
+        val text = node.text?.toString() ?: ""
+        val combined = (desc + " " + text).lowercase()
+        val looksLikeVideo = combined.contains("views") || combined.contains("ago") || combined.contains("minute") || combined.contains("second") || desc.length > 22
+        if (node.isClickable && looksLikeVideo && !combined.contains("search") && !combined.contains("filter") && !cls.contains("EditText")) {
             node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
             return true
         }

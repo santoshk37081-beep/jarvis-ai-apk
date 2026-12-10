@@ -258,6 +258,44 @@ class PhoneActionExecutor(private val context: Context) {
         return "कैमरा खोल दिया संतोष!"
     }
 
+    fun generateAndDownloadImage(prompt: String): Pair<String, String?> {
+        return try {
+            val encoded = URLEncoder.encode(prompt, "UTF-8")
+            val urlStr = "https://image.pollinations.ai/prompt/$encoded?width=1024&height=1024&nologo=true"
+            val conn = java.net.URL(urlStr).openConnection() as java.net.HttpURLConnection
+            conn.connectTimeout = 25000
+            conn.readTimeout = 45000
+            conn.instanceFollowRedirects = true
+            val bytes = conn.inputStream.use { it.readBytes() }
+            if (bytes.size < 1000) return "इमेज डाउनलोड नहीं हो सकी।" to null
+
+            val fileName = "ALYA_${System.currentTimeMillis()}.jpg"
+            val values = android.content.ContentValues().apply {
+                put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
+                put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                    put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/ALYA_AI")
+                }
+            }
+            val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+            if (uri != null) {
+                context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+            }
+            val cacheFile = java.io.File(context.filesDir, fileName)
+            cacheFile.writeBytes(bytes)
+            if (uri != null) {
+                val viewIntent = Intent(Intent.ACTION_VIEW).apply {
+                    setDataAndType(uri, "image/jpeg")
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                try { context.startActivity(viewIntent) } catch (_: Exception) {}
+            }
+            "फोटो बनकर Gallery (Pictures/ALYA_AI) में सेव हो गई!" to cacheFile.absolutePath
+        } catch (e: Exception) {
+            "फोटो बनाने में दिक्कत आई: ${e.message}" to null
+        }
+    }
+
     fun openAccessibilitySettings(): String {
         context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         return "Accessibility Settings खोल दी।"

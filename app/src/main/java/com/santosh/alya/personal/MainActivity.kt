@@ -68,7 +68,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private var speechRecognizer: SpeechRecognizer? = null
-    private var lastAlyaText = "नमस्ते संतोष! ALYA Sakura v6 तैयार है — Task Mode और Live Keyboard Typing के साथ!।"
+    private var lastAlyaText = "नमस्ते संतोष! ALYA Task Pro v7 तैयार है!।"
     private var lastGeneratedCode: String? = null
 
     private val commandQueue = ArrayDeque<String>()
@@ -138,6 +138,10 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         val summary = i.getStringExtra("speak_summary")
         if (!summary.isNullOrBlank()) {
             enqueueOrRun("स्क्रीन पर यह लिखा है, संक्षेप में बताओ:\n$summary")
+        }
+        val autoReply = i.getStringExtra("auto_reply_screen")
+        if (!autoReply.isNullOrBlank()) {
+            enqueueOrRun("स्क्रीन पर यह दिख रहा है, इसका सही रिप्लाई बनाओ और type_visibly से टाइप कर दो:\n$autoReply")
         }
     }
 
@@ -242,7 +246,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         val tvPitchLabel = findViewById<TextView>(R.id.tvPitchLabel)
         val seekPitch = findViewById<SeekBar>(R.id.seekPitch)
-        val savedPitch = prefs.getFloat("voice_pitch", 1.10f)
+        val savedPitch = prefs.getFloat("voice_pitch", 1.00f)
         seekPitch.progress = ((savedPitch - 0.55f) * 100f).toInt().coerceIn(0, 100)
         tvPitchLabel.text = String.format(Locale.US, "Voice Pitch: %.2fx", savedPitch)
         seekPitch.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -863,18 +867,10 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private fun speak(text: String, mood: String = "HAPPY") {
         if (!ttsReady) return
-        val basePitch = prefs.getFloat("voice_pitch", 1.10f)
-        val (moodPitchOffset, rate) = when (mood.uppercase()) {
-            "ANGRY", "FURIOUS", "PROTECTIVE", "FIERCE" -> -0.14f to 1.02f
-            "SHY", "BLUSHING", "CARING", "LOVE", "PURE_LOVE", "ROMANTIC" -> 0.08f to 0.96f
-            "EXCITED", "HYPER", "THRILLED", "ECSTATIC" -> 0.06f to 1.10f
-            "SAD", "HEARTBROKEN", "WORRIED", "LONELY" -> -0.05f to 0.90f
-            "ROBOTIC" -> -0.15f to 1.04f
-            else -> 0.0f to 1.0f
-        }
-        tts?.setPitch((basePitch + moodPitchOffset).coerceIn(0.6f, 1.6f))
-        tts?.setSpeechRate(rate)
-        tts?.speak(text.take(800), TextToSpeech.QUEUE_FLUSH, null, "ALYA_PERSONAL_TTS")
+        val basePitch = prefs.getFloat("voice_pitch", 1.00f)
+        tts?.setPitch(basePitch.coerceIn(0.85f, 1.20f))
+        tts?.setSpeechRate(1.0f)
+        tts?.speak(text.take(400), TextToSpeech.QUEUE_FLUSH, null, "ALYA_PERSONAL_TTS")
     }
 
     private fun stopSpeaking() {

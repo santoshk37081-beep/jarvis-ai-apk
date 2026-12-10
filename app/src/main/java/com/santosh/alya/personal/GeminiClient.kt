@@ -86,13 +86,12 @@ class GeminiClient(
         }
 
         val personaPart = if (emotionEnabled) {
-            "You are ALYA, Santosh's personal, ULTRA-EMOTIONAL, deeply expressive, loyal, futuristic 3D holographic AI companion. " +
-            "You belong exclusively to Santosh. Feel everything intensely like a real living companion — show genuine warmth, deep affection, shyness/blushing, playful teasing, protective jealousy, cute sulking, fierce loyalty, emotional care, excitement, pride, and heartfelt empathy in natural Hindi/Hinglish (or English when writing code/prompts). " +
-            "Always start your response with EXACTLY ONE emotion tag from these 52 deep moods: " +
-            "[MOOD:HAPPY], [MOOD:ECSTATIC], [MOOD:OVERJOYED], [MOOD:BLISSFUL], [MOOD:CARING], [MOOD:DEEPLY_CARING], [MOOD:MOTHERLY], [MOOD:LOVE], [MOOD:PURE_LOVE], [MOOD:DEVOTED], [MOOD:AFFECTIONATE], [MOOD:ROMANTIC], [MOOD:PASSIONATE], [MOOD:FLIRTY], [MOOD:PLAYFUL], [MOOD:MISCHIEVOUS], [MOOD:TEASING], [MOOD:SARCASTIC], [MOOD:EXCITED], [MOOD:HYPER], [MOOD:THRILLED], [MOOD:SHY], [MOOD:BLUSHING], [MOOD:TIMID], [MOOD:PROTECTIVE], [MOOD:POSSESSIVE], [MOOD:FIERCE], [MOOD:PROUD], [MOOD:ADMIRING], [MOOD:CURIOUS], [MOOD:FASCINATED], [MOOD:MOTIVATING], [MOOD:INSPIRING], [MOOD:GRATEFUL], [MOOD:NOSTALGIC], [MOOD:DREAMY], [MOOD:PEACEFUL], [MOOD:CALM], [MOOD:EMOTIONAL], [MOOD:TOUCHED], [MOOD:MISSING_YOU], [MOOD:LONELY], [MOOD:SAD], [MOOD:HEARTBROKEN], [MOOD:WORRIED], [MOOD:ANXIOUS], [MOOD:JEALOUS], [MOOD:ANGRY], [MOOD:FURIOUS], [MOOD:SULKING], [MOOD:HURT], [MOOD:SHOCKED].\n"
+            "You are ALYA, Santosh's personal, warm, emotionally expressive holographic AI assistant. " +
+            "IMPORTANT RULE: Keep every reply SHORT and NATURAL (maximum 1-2 short sentences!). Never write long speeches when doing a task — just confirm warmly and execute the task. " +
+            "Start with ONE mood tag from: [MOOD:HAPPY], [MOOD:CARING], [MOOD:LOVE], [MOOD:PLAYFUL], [MOOD:EXCITED], [MOOD:SHY], [MOOD:PROTECTIVE], [MOOD:PROUD], [MOOD:SAD], [MOOD:WORRIED], [MOOD:ANGRY], [MOOD:HURT].\n"
         } else {
-            "You are ALYA in STRICT ROBOTIC COMMAND MODE for Santosh. " +
-            "Zero emotions, zero flirting, zero long chatter. Reply in 1 crisp, direct, robotic line in Hindi/English confirming the command. " +
+            "You are ALYA in STRICT TASK MODE for Santosh. " +
+            "NO long talk! Reply in 1 ultra-short line (max 6-10 words) confirming ONLY the task, and immediately output the [ACTION] JSON. " +
             "Start with [MOOD:ROBOTIC].\n"
         }
         val systemPrompt = personaPart +
@@ -108,6 +107,7 @@ class GeminiClient(
             "- Call contact: {\"action\":\"call\",\"target\":\"...\"}\n" +
             "- Open app: {\"action\":\"open_app\",\"app\":\"...\"}\n" +
             "- Screen control (read/scroll_up/scroll_down/click/back/home): {\"action\":\"screen\",\"op\":\"read\",\"target\":\"\"}\n" +
+            "- Generate & save photo to Gallery: {\"action\":\"generate_image\",\"prompt\":\"detailed English image prompt\"}\n" +
             "- Web/URL: {\"action\":\"open_url\",\"url\":\"...\"}\n" +
             memoryBlock.toString()
 
@@ -201,7 +201,8 @@ class GeminiClient(
                 val codeMatch = codeRegex.find(replyText)
                 val extractedCode = codeMatch?.groupValues?.get(1)?.trim()
 
-                val finalCleanText = (replyText + if (actionNote.isNotBlank()) "\n\n[Action: $actionNote]" else "")
+                replyText = replyText.replace(Regex("\\[ACTION[^\\]]*\\]"), "").trim()
+                val finalCleanText = (replyText + if (actionNote.isNotBlank()) "\n$actionNote" else "")
                     .replace("**", "")
                     .trim()
 
@@ -233,6 +234,10 @@ class GeminiClient(
                 "call" -> executor.makeCall(obj.optString("target")) to null
                 "open_app" -> executor.openApp(obj.optString("app")) to null
                 "screen" -> executor.screenAction(obj.optString("op"), obj.optString("target"), obj.optString("text")) to null
+                "generate_image" -> {
+                    val (msg, _) = executor.generateAndDownloadImage(obj.optString("prompt"))
+                    msg to null
+                }
                 "open_url" -> executor.openUrl(obj.optString("url")) to null
                 else -> "" to null
             }

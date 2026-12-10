@@ -87,6 +87,14 @@ class FloatingAlyaService : Service() {
             }
             startActivity(i)
         })
+        panel.addView(makeFloatBtn("See & Reply", "#7C3AED") {
+            val text = JarvisAccessibilityService.instance?.readScreenText() ?: ""
+            val i = Intent(this, MainActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                putExtra("auto_reply_screen", text.take(600))
+            }
+            startActivity(i)
+        })
         panel.addView(makeFloatBtn("Scroll Up", "#1E293B") {
             JarvisAccessibilityService.instance?.scrollScreen(true)
         })

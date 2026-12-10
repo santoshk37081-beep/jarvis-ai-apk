@@ -48,7 +48,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="ALYA // SAKURA v6.0"
+                    android:text="ALYA // TASK PRO v7.0"
                     android:textColor="#F8FAFC"
                     android:textSize="14sp"
                     android:textStyle="bold" />
@@ -316,7 +316,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="नमस्ते संतोष! ALYA Sakura v6 तैयार है — Task Mode और Live Keyboard Typing के साथ! — अब मैं कैमरा से देख सकती हूँ, लाइव टाइपिंग व कोडिंग कर सकती हूँ और 16 गहरे इमोशन महसूस कर सकती हूँ।"
+                            android:text="नमस्ते संतोष! ALYA Task Pro v7 तैयार है! — अब मैं कैमरा से देख सकती हूँ, लाइव टाइपिंग व कोडिंग कर सकती हूँ और 16 गहरे इमोशन महसूस कर सकती हूँ।"
                             android:textColor="#F8FAFC"
                             android:textSize="13sp" />
                     </LinearLayout>
@@ -978,7 +978,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="10dp"
-                            android:text="Voice Pitch: 1.10x"
+                            android:text="Voice Pitch: 1.00x (Natural)"
                             android:textColor="#94A3B8"
                             android:textSize="12sp" />
 
@@ -987,7 +987,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:max="100"
-                            android:progress="55" />
+                            android:progress="45" />
 
                         <TextView
                             android:id="@+id/tvCreativityLabel"
